@@ -1,4 +1,3 @@
-
 package com.bongonandesu.balancher
 
 import android.content.ActivityNotFoundException
@@ -28,6 +27,10 @@ class MainActivity : AppCompatActivity() {
 
     // JSON・HTMLバックアップなどのファイル選択
     private lateinit var filePickerLauncher: ActivityResultLauncher<Array<String>>
+
+    // JSONバックアップ保存
+    private lateinit var jsonExportLauncher: ActivityResultLauncher<String>
+    private var pendingJsonText: String? = null
 
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
 
@@ -75,6 +78,37 @@ class MainActivity : AppCompatActivity() {
                 if (uri != null) arrayOf(uri) else null
             )
             filePathCallback = null
+        }
+
+        // JSON保存先の選択画面
+        jsonExportLauncher = registerForActivityResult(
+            ActivityResultContracts.CreateDocument("application/json")
+        ) { uri ->
+            val jsonText = pendingJsonText
+            pendingJsonText = null
+
+            if (uri == null) {
+                showToast("JSON保存をキャンセルしました")
+                return@registerForActivityResult
+            }
+
+            if (jsonText == null) {
+                showToast("保存するデータがありません")
+                return@registerForActivityResult
+            }
+
+            try {
+                val outputStream = contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("保存先を開けません")
+
+                outputStream.use {
+                    it.write(jsonText.toByteArray(Charsets.UTF_8))
+                }
+
+                showToast("JSONバックアップを保存しました")
+            } catch (e: Exception) {
+                showToast("JSONの保存に失敗しました")
+            }
         }
 
         webView = WebView(this)
@@ -300,6 +334,21 @@ class MainActivity : AppCompatActivity() {
                     )
                 } catch (e: Exception) {
                     showToast("ファイル選択画面を開けませんでした")
+                }
+            }
+        }
+
+        // JSONバックアップをAndroid標準画面で保存
+        @JavascriptInterface
+        fun saveJsonBackup(jsonText: String, fileName: String) {
+            runOnUiThread {
+                pendingJsonText = jsonText
+
+                try {
+                    jsonExportLauncher.launch(fileName)
+                } catch (e: Exception) {
+                    pendingJsonText = null
+                    showToast("保存画面を開けませんでした")
                 }
             }
         }
