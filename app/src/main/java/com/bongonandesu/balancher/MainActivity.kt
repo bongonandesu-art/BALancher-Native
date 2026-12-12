@@ -2,9 +2,11 @@
 package com.bongonandesu.balancher
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -21,16 +23,51 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
 
-    // Android標準ファイル選択機能
+    // HTMLファイル選択
+    private lateinit var htmlPickerLauncher: ActivityResultLauncher<Array<String>>
+
+    // JSON・HTMLバックアップなどのファイル選択
     private lateinit var filePickerLauncher: ActivityResultLauncher<Array<String>>
 
-    // HTML側からのファイル選択要求を保持
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // ファイル選択ランチャーを登録
+        // HTMLファイル選択用ランチャー
+        htmlPickerLauncher = registerForActivityResult(
+            ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                try {
+                    contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+
+                    val fileName = getDisplayName(uri)
+
+                    if (
+                        !fileName.endsWith(".html", true) &&
+                        !fileName.endsWith(".htm", true)
+                    ) {
+                        showToast("HTMLファイルを選択してください")
+                    } else {
+                        val uriText = org.json.JSONObject.quote(uri.toString())
+                        val nameText = org.json.JSONObject.quote(fileName)
+
+                        webView.evaluateJavascript(
+                            "window.onNativeHtmlPicked($uriText, $nameText);",
+                            null
+                        )
+                    }
+                } catch (e: Exception) {
+                    showToast("ファイルを読み取れませんでした")
+                }
+            }
+        }
+
+        // WebViewの通常のファイル選択用ランチャー
         filePickerLauncher = registerForActivityResult(
             ActivityResultContracts.OpenDocument()
         ) { uri ->
@@ -52,7 +89,6 @@ class MainActivity : AppCompatActivity() {
             mediaPlaybackRequiresUserGesture = false
         }
 
-        // URLの処理
         webView.webViewClient = object : WebViewClient() {
 
             override fun shouldOverrideUrlLoading(
@@ -71,7 +107,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // ファイル選択機能付きWebChromeClient
         webView.webChromeClient = object : WebChromeClient() {
 
             override fun onShowFileChooser(
@@ -80,13 +115,10 @@ class MainActivity : AppCompatActivity() {
                 fileChooserParams: FileChooserParams
             ): Boolean {
 
-                // 前回の選択要求が残っていれば解除
                 this@MainActivity.filePathCallback?.onReceiveValue(null)
-
                 this@MainActivity.filePathCallback = filePathCallback
 
                 try {
-                    // JSON・HTMLなどのファイルを選択
                     filePickerLauncher.launch(arrayOf("*/*"))
                 } catch (e: Exception) {
                     this@MainActivity.filePathCallback?.onReceiveValue(null)
@@ -100,13 +132,9 @@ class MainActivity : AppCompatActivity() {
 
         webView.addJavascriptInterface(Bridge(), "Native")
 
-        // 通常起動
         loadApp(null, null)
-
-        // 共有（ACTION_SEND）で起動された場合
         handleShareIntent(intent)
 
-        // 戻るボタン
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
@@ -121,23 +149,20 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    // URLを判定して処理
+    // URLの処理
     private fun handleUrl(url: String): Boolean {
 
-        // Android向けintent:// URL
-        if (url.startsWith("intent://", ignoreCase = true)) {
+        if (url.startsWith("intent://", true)) {
             return openIntentUrl(url)
         }
 
         val uri = Uri.parse(url)
         val scheme = uri.scheme?.lowercase() ?: return false
 
-        // 通常のWebページはWebView内で開く
         if (scheme == "http" || scheme == "https") {
             return false
         }
 
-        // WebView内部で扱うURLはそのまま通す
         if (
             scheme == "file" ||
             scheme == "about" ||
@@ -147,10 +172,8 @@ class MainActivity : AppCompatActivity() {
             return false
         }
 
-        // その他のURLスキームはAndroid側で開く
         try {
-            val intent = Intent(Intent.ACTION_VIEW, uri)
-            startActivity(intent)
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
         } catch (e: Exception) {
             showToast("このリンクを開けませんでした")
         }
@@ -158,9 +181,8 @@ class MainActivity : AppCompatActivity() {
         return true
     }
 
-    // intent:// URLをAndroidのIntentに変換して起動
+    // 既存のWebサイト用intent://処理
     private fun openIntentUrl(url: String): Boolean {
-
         try {
             val intent = Intent.parseUri(
                 url,
@@ -174,22 +196,19 @@ class MainActivity : AppCompatActivity() {
                 return true
 
             } catch (e: ActivityNotFoundException) {
-
-                // 指定ブラウザが見つからない場合、
-                // HTML側で設定された代替URLを開く
                 val fallbackUrl =
                     intent.getStringExtra("browser_fallback_url")
 
                 if (!fallbackUrl.isNullOrBlank()) {
-                    val fallbackIntent = Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse(fallbackUrl)
+                    startActivity(
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse(fallbackUrl)
+                        )
                     )
-                    startActivity(fallbackIntent)
-                    return true
+                } else {
+                    showToast("指定されたブラウザを起動できませんでした")
                 }
-
-                showToast("指定されたブラウザを起動できませんでした")
                 return true
             }
 
@@ -197,6 +216,33 @@ class MainActivity : AppCompatActivity() {
             showToast("リンクを開けませんでした")
             return true
         }
+    }
+
+    // Androidのファイル名を取得
+    private fun getDisplayName(uri: Uri): String {
+        var name = "unknown.html"
+
+        try {
+            contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val index = cursor.getColumnIndex(
+                        OpenableColumns.DISPLAY_NAME
+                    )
+                    if (index >= 0) {
+                        name = cursor.getString(index) ?: name
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+
+        return name
     }
 
     private fun showToast(message: String) {
@@ -213,7 +259,6 @@ class MainActivity : AppCompatActivity() {
         handleShareIntent(intent)
     }
 
-    // HTMLアプリを読み込む
     private fun loadApp(shareUrl: String?, shareTitle: String?) {
         val q = StringBuilder()
 
@@ -229,7 +274,6 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    // 共有（ACTION_SEND）を受け取る
     private fun handleShareIntent(intent: Intent?) {
         if (intent == null || intent.action != Intent.ACTION_SEND) return
         if (intent.type != "text/plain") return
@@ -237,17 +281,83 @@ class MainActivity : AppCompatActivity() {
         val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
         val title = intent.getStringExtra(Intent.EXTRA_SUBJECT)
 
-        // テキストから最初のURLを抽出
         val url = Regex("(https?://\\S+|file:///\\S+)")
             .find(text)?.value ?: text
 
         loadApp(url, title)
     }
 
-    // HTML側から呼び出す機能
+    // HTMLから呼び出す機能
     inner class Bridge {
 
-        // JSから: Native.launch(url, packageName)
+        // HTMLファイル選択画面を開く
+        @JavascriptInterface
+        fun pickHtmlFile() {
+            runOnUiThread {
+                try {
+                    htmlPickerLauncher.launch(
+                        arrayOf("*/*")
+                    )
+                } catch (e: Exception) {
+                    showToast("ファイル選択画面を開けませんでした")
+                }
+            }
+        }
+
+        // 選択済みHTMLファイルをブラウザへ渡す
+        @JavascriptInterface
+        fun openLocalFile(uriText: String, pkg: String) {
+            runOnUiThread {
+                try {
+                    val uri = Uri.parse(uriText)
+
+                    val intent = Intent(
+                        Intent.ACTION_VIEW
+                    ).apply {
+                        setDataAndType(uri, "text/html")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        clipData = ClipData.newUri(
+                            contentResolver,
+                            "HTMLファイル",
+                            uri
+                        )
+
+                        if (pkg.isNotBlank()) {
+                            setPackage(pkg)
+                        }
+                    }
+
+                    try {
+                        startActivity(intent)
+
+                    } catch (e: ActivityNotFoundException) {
+
+                        // 指定ブラウザで開けない場合は
+                        // Androidの既定アプリに渡す
+                        val fallbackIntent = Intent(
+                            Intent.ACTION_VIEW
+                        ).apply {
+                            setDataAndType(uri, "text/html")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            clipData = ClipData.newUri(
+                                contentResolver,
+                                "HTMLファイル",
+                                uri
+                            )
+                        }
+
+                        startActivity(fallbackIntent)
+                    }
+
+                } catch (e: Exception) {
+                    showToast("HTMLファイルを開けませんでした: " + e.message)
+                }
+            }
+        }
+
+        // 既存の外部アプリ起動機能
         @JavascriptInterface
         fun launch(url: String, pkg: String) {
             runOnUiThread {
