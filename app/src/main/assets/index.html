@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
-<title>BALancher v1.4.4</title>
+<title>BALancher v1.4.3</title>
 <meta name="theme-color" content="#090a0d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="balancher-icon.svg?v=1" type="image/svg+xml">
@@ -478,7 +478,7 @@ if ('serviceWorker' in navigator) {
 <body>
 
   <div class="top-bar">
-    <div class="app-title">BALancher v1.4.4</div>
+    <div class="app-title">BALancher v1.4.3</div>
     <div class="top-actions">
       <button class="icon-btn" onclick="openMainMenu()">☰ メニュー</button>
     </div>
@@ -580,18 +580,24 @@ function applyTheme(theme) {
   appState.theme = theme;
 }
 
-function isLocalHtml(url) {
-  const lower = url.trim().toLowerCase();
-  return lower.startsWith('file://') || lower.startsWith('/') || lower.endsWith('.html') || lower.endsWith('.htm');
+
+function isLocalHtml(item) {
+  return !!(item && item.localUri);
 }
 
 function resolveBrowser(item) {
   let bId = item.browserId;
+
   if (!bId) {
-    bId = isLocalHtml(item.url) ? appState.defaultLocalBrowser : appState.defaultWebBrowser;
+    bId = isLocalHtml(item)
+      ? appState.defaultLocalBrowser
+      : appState.defaultWebBrowser;
   }
-  return appState.browsers.find(b => b.id === bId) || appState.browsers[0];
+
+  return appState.browsers.find(b => b.id === bId)
+    || appState.browsers[0];
 }
+
 
 function renderBoard() {
   const grid = document.getElementById('boardGrid');
@@ -770,28 +776,39 @@ function attachPressHandlers(el, onTap, onLongPress) {
   });
 }
 
+
 function launchUrl(item) {
   const browser = resolveBrowser(item);
-  const targetUrl = item.url.trim();
   const pkg = browser ? browser.pkg : '';
 
-  if (targetUrl.startsWith('http://') || targetUrl.startsWith('https://')) {
+  // Androidで選択済みのローカルHTMLを起動
+  if (item.localUri) {
+    if (window.Native && typeof Native.openLocalFile === 'function') {
+      Native.openLocalFile(item.localUri, pkg);
+    } else {
+      alert('ローカルHTMLの起動にはBALancherのAndroidアプリが必要です。');
+    }
+    return;
+  }
+
+  // Webサイト
+  const targetUrl = (item.url || '').trim();
+
+  if (/^https?:\/\//i.test(targetUrl)) {
     if (/Android/i.test(navigator.userAgent) && pkg) {
       const cleanUrl = targetUrl.replace(/^https?:\/\//, '');
       const scheme = targetUrl.startsWith('https://') ? 'https' : 'http';
-      window.location.href = `intent://${cleanUrl}#Intent;scheme=${scheme};package=${pkg};S.browser_fallback_url=${encodeURIComponent(targetUrl)};end`;
+
+      window.location.href =
+        `intent://${cleanUrl}#Intent;scheme=${scheme};package=${pkg};S.browser_fallback_url=${encodeURIComponent(targetUrl)};end`;
       return;
     }
+
     window.open(targetUrl, '_blank');
-  } else {
-    // ローカルHTML: file:// はPWAから直接開けないため、intentで指定ブラウザへ渡す
-    if (/Android/i.test(navigator.userAgent) && pkg) {
-      const cleanPath = targetUrl.replace(/^file:\/\//, '');
-      window.location.href = `intent://${cleanPath}#Intent;scheme=file;package=${pkg};end`;
-      return;
-    }
-    alert(`【起動テスト】\nタイトル: ${item.title}\nパス: ${targetUrl}\n指定ブラウザ: ${browser ? browser.name : 'デフォルト'} (${pkg})\n\n※Android端末上でのみ直接起動できます。`);
+    return;
   }
+
+  alert('URLまたはHTMLファイルが登録されていません。');
 }
 
 function openUrlContextMenu(catIdx, itemIdx) {
@@ -808,19 +825,26 @@ function openUrlContextMenu(catIdx, itemIdx) {
   `);
 }
 
+
 function duplicateUrl(catIdx, itemIdx) {
   const orig = appState.categories[catIdx].items[itemIdx];
+
   const copy = {
     id: 'u_' + Date.now(),
     title: orig.title,
-    url: orig.url,
-    browserId: orig.browserId
+    url: orig.url || '',
+    browserId: orig.browserId || '',
+    localUri: orig.localUri || '',
+    localName: orig.localName || ''
   };
+
   appState.categories[catIdx].items.splice(itemIdx + 1, 0, copy);
+
   saveState();
   closeModal();
   renderBoard();
 }
+
 
 function deleteUrl(catIdx, itemIdx) {
   appState.categories[catIdx].items.splice(itemIdx, 1);
@@ -1038,11 +1062,13 @@ function deleteCategory(catIdx) {
   }
 }
 
+
 function openUrlForm(catIdx, itemIdx) {
   const isEdit = itemIdx >= 0;
+
   const item = isEdit
     ? appState.categories[catIdx].items[itemIdx]
-    : { title: '', url: '', browserId: '' };
+    : { title: '', url: '', browserId: '', localUri: '', localName: '' };
 
   const catOptions = appState.categories.map((c, idx) =>
     `<option value="${idx}" ${idx === catIdx ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
@@ -1055,24 +1081,57 @@ function openUrlForm(catIdx, itemIdx) {
     )
   ].join('');
 
+  const isLocal = !!item.localUri;
+  const initialValue = isLocal
+    ? (item.localName || 'HTMLファイル選択済み')
+    : (item.url || '');
+
   showModal(`
     <div class="modal-title">${isEdit ? 'URLの編集' : '新規URL登録'}</div>
+
     <div class="form-group">
       <label class="form-label">分類</label>
       <select class="form-select" id="formCat">${catOptions}</select>
     </div>
+
     <div class="form-group">
       <label class="form-label">タイトル（2行まで表示）</label>
-      <input type="text" class="form-input" id="formTitle" value="${escapeHtml(item.title)}" placeholder="例: Yahoo!ニュース">
+      <input type="text" class="form-input" id="formTitle"
+        value="${escapeHtml(item.title)}"
+        placeholder="例: Yahoo!ニュース">
     </div>
+
     <div class="form-group">
-      <label class="form-label">URL または ローカルHTMLパス</label>
-      <input type="text" class="form-input" id="formUrl" value="${escapeHtml(item.url)}" placeholder="https://... または file:///storage/...">
+      <label class="form-label">WebサイトURL / HTMLファイル</label>
+
+      <input type="text" class="form-input" id="formUrl"
+        value="${escapeHtml(initialValue)}"
+        placeholder="https://..."
+        oninput="clearSelectedHtmlFile()">
+
+      <input type="hidden" id="formLocalUri"
+        value="${escapeHtml(item.localUri || '')}">
+
+      <input type="hidden" id="formLocalName"
+        value="${escapeHtml(item.localName || '')}">
+
+      <button type="button" class="btn-secondary"
+        style="width:100%; margin-top:8px;"
+        onclick="requestHtmlFile()">
+        📁 HTMLファイルを選択
+      </button>
+
+      <div id="htmlFileStatus"
+        style="font-size:12px; margin-top:6px; opacity:.75;">
+        ${isLocal ? '選択済み: ' + escapeHtml(item.localName || '') : 'URLを入力するか、HTMLファイルを選択してください。'}
+      </div>
     </div>
+
     <div class="form-group">
       <label class="form-label">開くブラウザ</label>
       <select class="form-select" id="formBrowser">${browserOptions}</select>
     </div>
+
     <div class="btn-row">
       <button class="btn-secondary" onclick="closeModal()">キャンセル</button>
       <button class="btn-primary" onclick="submitUrlForm(${catIdx}, ${itemIdx})">保存</button>
@@ -1080,32 +1139,92 @@ function openUrlForm(catIdx, itemIdx) {
   `);
 }
 
+// HTMLファイル選択をAndroidに依頼
+function requestHtmlFile() {
+  if (window.Native && typeof Native.pickHtmlFile === 'function') {
+    Native.pickHtmlFile();
+  } else {
+    alert('HTMLファイル選択にはBALancherのAndroidアプリが必要です。');
+  }
+}
+
+// URLを手入力し始めたら、選択済みファイルを解除
+function clearSelectedHtmlFile() {
+  const uri = document.getElementById('formLocalUri');
+  const name = document.getElementById('formLocalName');
+  const status = document.getElementById('htmlFileStatus');
+
+  if (uri) uri.value = '';
+  if (name) name.value = '';
+  if (status) status.textContent = 'WebサイトURLを入力中です。';
+}
+
+// Androidから選択結果を受け取る
+function onNativeHtmlPicked(uri, name) {
+  const urlInput = document.getElementById('formUrl');
+  const uriInput = document.getElementById('formLocalUri');
+  const nameInput = document.getElementById('formLocalName');
+  const status = document.getElementById('htmlFileStatus');
+
+  // 登録画面が閉じられていた場合は何もしない
+  if (!urlInput || !uriInput || !nameInput) return;
+
+  urlInput.value = name;
+  uriInput.value = uri;
+  nameInput.value = name;
+
+  if (status) {
+    status.textContent = '選択済み: ' + name;
+  }
+}
+
+
+
 function submitUrlForm(origCatIdx, origItemIdx) {
-  const targetCatIdx = parseInt(document.getElementById('formCat').value, 10);
+  const targetCatIdx = parseInt(
+    document.getElementById('formCat').value,
+    10
+  );
+
   const title = document.getElementById('formTitle').value.trim();
   const url = document.getElementById('formUrl').value.trim();
   const browserId = document.getElementById('formBrowser').value;
 
-  if (!title || !url) {
-    alert('タイトルとURLを入力してください。');
+  const localUri = document.getElementById('formLocalUri').value;
+  const localName = document.getElementById('formLocalName').value;
+
+  if (!title) {
+    alert('タイトルを入力してください。');
     return;
   }
 
+  if (!localUri && !/^https?:\/\//i.test(url)) {
+    alert('WebサイトURLを入力するか、HTMLファイルを選択してください。');
+    return;
+  }
+
+  const newData = {
+    title,
+    url: localUri ? '' : url,
+    browserId,
+    localUri: localUri || '',
+    localName: localName || ''
+  };
+
   if (origItemIdx >= 0) {
     const existing = appState.categories[origCatIdx].items[origItemIdx];
-    existing.title = title;
-    existing.url = url;
-    existing.browserId = browserId;
+
+    Object.assign(existing, newData);
+
     if (origCatIdx !== targetCatIdx) {
       appState.categories[origCatIdx].items.splice(origItemIdx, 1);
       appState.categories[targetCatIdx].items.push(existing);
     }
+
   } else {
     appState.categories[targetCatIdx].items.push({
       id: 'u_' + Date.now(),
-      title,
-      url,
-      browserId
+      ...newData
     });
   }
 
@@ -1113,6 +1232,7 @@ function submitUrlForm(origCatIdx, origItemIdx) {
   closeModal();
   renderBoard();
 }
+
 
 function openShareRegister(title, url) {
   const catOptions = appState.categories.map((c, idx) =>
