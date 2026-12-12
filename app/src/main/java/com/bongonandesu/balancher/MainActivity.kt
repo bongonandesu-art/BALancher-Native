@@ -1,14 +1,17 @@
 
 package com.bongonandesu.balancher
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,7 +21,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
 
-    // ファイル選択結果を受け取る
+    // Android標準ファイル選択機能
     private lateinit var filePickerLauncher: ActivityResultLauncher<Array<String>>
 
     // HTML側からのファイル選択要求を保持
@@ -27,7 +30,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Android標準ファイル選択機能
+        // ファイル選択ランチャーを登録
         filePickerLauncher = registerForActivityResult(
             ActivityResultContracts.OpenDocument()
         ) { uri ->
@@ -49,7 +52,24 @@ class MainActivity : AppCompatActivity() {
             mediaPlaybackRequiresUserGesture = false
         }
 
-        webView.webViewClient = WebViewClient()
+        // URLの処理
+        webView.webViewClient = object : WebViewClient() {
+
+            override fun shouldOverrideUrlLoading(
+                view: WebView,
+                request: WebResourceRequest
+            ): Boolean {
+                return handleUrl(request.url.toString())
+            }
+
+            @Suppress("DEPRECATION")
+            override fun shouldOverrideUrlLoading(
+                view: WebView,
+                url: String
+            ): Boolean {
+                return handleUrl(url)
+            }
+        }
 
         // ファイル選択機能付きWebChromeClient
         webView.webChromeClient = object : WebChromeClient() {
@@ -86,6 +106,7 @@ class MainActivity : AppCompatActivity() {
         // 共有（ACTION_SEND）で起動された場合
         handleShareIntent(intent)
 
+        // 戻るボタン
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
@@ -100,23 +121,115 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    // URLを判定して処理
+    private fun handleUrl(url: String): Boolean {
+
+        // Android向けintent:// URL
+        if (url.startsWith("intent://", ignoreCase = true)) {
+            return openIntentUrl(url)
+        }
+
+        val uri = Uri.parse(url)
+        val scheme = uri.scheme?.lowercase() ?: return false
+
+        // 通常のWebページはWebView内で開く
+        if (scheme == "http" || scheme == "https") {
+            return false
+        }
+
+        // WebView内部で扱うURLはそのまま通す
+        if (
+            scheme == "file" ||
+            scheme == "about" ||
+            scheme == "javascript" ||
+            scheme == "data"
+        ) {
+            return false
+        }
+
+        // その他のURLスキームはAndroid側で開く
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, uri)
+            startActivity(intent)
+        } catch (e: Exception) {
+            showToast("このリンクを開けませんでした")
+        }
+
+        return true
+    }
+
+    // intent:// URLをAndroidのIntentに変換して起動
+    private fun openIntentUrl(url: String): Boolean {
+
+        try {
+            val intent = Intent.parseUri(
+                url,
+                Intent.URI_INTENT_SCHEME
+            )
+
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+            try {
+                startActivity(intent)
+                return true
+
+            } catch (e: ActivityNotFoundException) {
+
+                // 指定ブラウザが見つからない場合、
+                // HTML側で設定された代替URLを開く
+                val fallbackUrl =
+                    intent.getStringExtra("browser_fallback_url")
+
+                if (!fallbackUrl.isNullOrBlank()) {
+                    val fallbackIntent = Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse(fallbackUrl)
+                    )
+                    startActivity(fallbackIntent)
+                    return true
+                }
+
+                showToast("指定されたブラウザを起動できませんでした")
+                return true
+            }
+
+        } catch (e: Exception) {
+            showToast("リンクを開けませんでした")
+            return true
+        }
+    }
+
+    private fun showToast(message: String) {
+        Toast.makeText(
+            this,
+            message,
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         handleShareIntent(intent)
     }
 
+    // HTMLアプリを読み込む
     private fun loadApp(shareUrl: String?, shareTitle: String?) {
         val q = StringBuilder()
 
         if (shareUrl != null) {
             q.append("?url=").append(Uri.encode(shareUrl))
-            q.append("&title=").append(Uri.encode(shareTitle ?: shareUrl))
+            q.append("&title=").append(
+                Uri.encode(shareTitle ?: shareUrl)
+            )
         }
 
-        webView.loadUrl("file:///android_asset/index.html" + q.toString())
+        webView.loadUrl(
+            "file:///android_asset/index.html" + q.toString()
+        )
     }
 
+    // 共有（ACTION_SEND）を受け取る
     private fun handleShareIntent(intent: Intent?) {
         if (intent == null || intent.action != Intent.ACTION_SEND) return
         if (intent.type != "text/plain") return
@@ -131,28 +244,28 @@ class MainActivity : AppCompatActivity() {
         loadApp(url, title)
     }
 
+    // HTML側から呼び出す機能
     inner class Bridge {
 
-        // JS から: Native.launch(url, packageName)
+        // JSから: Native.launch(url, packageName)
         @JavascriptInterface
         fun launch(url: String, pkg: String) {
             runOnUiThread {
                 try {
-                    val i = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    val intent = Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse(url)
+                    )
 
                     if (pkg.isNotBlank()) {
-                        i.setPackage(pkg)
+                        intent.setPackage(pkg)
                     }
 
-                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    startActivity(i)
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(intent)
 
                 } catch (e: Exception) {
-                    android.widget.Toast.makeText(
-                        this@MainActivity,
-                        "起動できませんでした: " + e.message,
-                        android.widget.Toast.LENGTH_SHORT
-                    ).show()
+                    showToast("起動できませんでした: " + e.message)
                 }
             }
         }
