@@ -1504,11 +1504,27 @@ function openBackupManager() {
 }
 
 function exportJsonBackup() {
-  const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+  const jsonText = JSON.stringify(appState, null, 2);
+  const fileName = `balancher_backup_${new Date().toISOString().slice(0, 10)}.json`;
+
+  // Androidアプリ内では、Native経由でAndroid標準の保存画面を開く
+  if (
+    window.Native &&
+    typeof window.Native.saveJsonBackup === 'function'
+  ) {
+    window.Native.saveJsonBackup(jsonText, fileName);
+    return;
+  }
+
+  // 通常のブラウザで開いた場合の従来方式
+  const blob = new Blob([jsonText], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `balancher_backup_${new Date().toISOString().slice(0, 10)}.json`;
+  a.href = url;
+  a.download = fileName;
   a.click();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function importJsonBackup() {
