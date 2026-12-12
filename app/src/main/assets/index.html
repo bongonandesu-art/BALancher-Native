@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
+<title>BALancher v1.4.3</title>
+<meta name="theme-color" content="#090a0d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="balancher-icon.svg?v=1" type="image/svg+xml">
+<link rel="apple-touch-icon" href="balancher-icon.svg?v=1">
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('sw.js').catch(function() {});
+  });
+}
+</script>
+<style>
+  :root {
+    --bg-main: #f0f2f5;
+    --bg-header-bar: #ffffff;
+    --bg-cat-tile: #e2e8f0;
+    --text-cat: #1e293b;
+    --bg-url-tile: #ffffff;
+    --text-url: #0f172a;
+    --border-tile: rgba(0, 0, 0, 0.12);
+    --shadow-tile: 0 2px 5px rgba(0, 0, 0, 0.06);
+    --badge-bg: #e2e8f0;
+    --badge-text: #334155;
+    --modal-bg: #ffffff;
+    --modal-overlay: rgba(0, 0, 0, 0.55);
+    --input-bg: #f8fafc;
+    --input-border: #cbd5e1;
+    --accent: #3b82f6;
+    --danger: #ef4444;
+    --empty-slot: rgba(0, 0, 0, 0.04);
+    --moving-bg: #0f172a;
+    --moving-text: #ffffff;
+    --col-border-1: rgba(0, 0, 0, 0.15);
+    --col-border-2: rgba(0, 0, 0, 0.15);
+    --col-border-3: rgba(0, 0, 0, 0.15);
+  }
+
+  [data-theme="dark"] {
+    --bg-main: #1c2028;
+    --bg-header-bar: #090a0d;
+    --bg-cat-tile: #0d0f13;
+    --text-cat: #ffffff;
+    --bg-url-tile: #090a0d;
+    --text-url: #f1f5f9;
+    --border-tile: rgba(255, 255, 255, 0.15);
+    --shadow-tile: 0 3px 8px rgba(0, 0, 0, 0.45);
+    --badge-bg: #282d38;
+    --badge-text: #cbd5e1;
+    --modal-bg: #1e222b;
+    --modal-overlay: rgba(0, 0, 0, 0.75);
+    --input-bg: #121418;
+    --input-border: #334155;
+    --accent: #ff9800;
+    --danger: #f87171;
+    --empty-slot: #090a0d;
+    --moving-bg: #ffffff;
+    --moving-text: #0f1115;
+    /* 列ごとの3色枠線ローテーション（オレンジ・白・水色） */
+    --col-border-1: #ff9800;
+    --col-border-2: #e2e8f0;
+    --col-border-3: #38bdf8;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-main);
+    color: var(--text-url);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .top-bar {
+    height: 40px;
+    background-color: var(--bg-header-bar);
+    border-bottom: 1px solid var(--border-tile);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    flex-shrink: 0;
+    z-index: 30;
+  }
+
+  .app-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    opacity: 0.9;
+  }
+
+  .top-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .icon-btn {
+    background: var(--bg-cat-tile);
+    color: var(--text-cat);
+    border: 1px solid var(--border-tile);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .board-viewport {
+    flex: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+    position: relative;
+    padding: 8px 10px 0 10px;
+    touch-action: pan-x pan-y pinch-zoom;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .board-grid {
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+    align-items: stretch;
+    width: max-content;
+    height: 100%;
+    overflow-y: hidden;
+    overflow-x: hidden;
+  }
+
+  .category-column {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    width: 132px;
+    flex-shrink: 0;
+    /* 列ごとの独立スクロール（スクロールバーは非表示） */
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-bottom: 80px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .category-column::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* 列ごとの3色枠線ローテーション設定 */
+  .category-column:nth-child(3n+1) {
+    --col-accent: var(--col-border-1);
+    --cat-tint: rgba(255, 152, 0, 0.14);
+  }
+  .category-column:nth-child(3n+2) {
+    --col-accent: var(--col-border-2);
+    --cat-tint: rgba(226, 232, 240, 0.12);
+  }
+  .category-column:nth-child(3n+3) {
+    --col-accent: var(--col-border-3);
+    --cat-tint: rgba(56, 189, 248, 0.14);
+  }
+
+  .cat-tile {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    width: 132px;
+    height: 42px;
+    flex-shrink: 0;
+    background-color: var(--bg-cat-tile);
+    background-image: linear-gradient(var(--cat-tint), var(--cat-tint));
+    color: var(--text-cat);
+    border-radius: 12px;
+    border: 2px solid var(--col-accent);
+    box-shadow: var(--shadow-tile);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 8px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+
+  [data-theme="light"] .cat-tile {
+    background-image: none;
+  }
+
+  .cat-tile:active {
+    transform: scale(0.96);
+  }
+
+  .cat-tile-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.2;
+    word-break: break-all;
+  }
+
+  .url-tile {
+    position: relative;
+    width: 132px;
+    height: 68px;
+    flex-shrink: 0;
+    background-color: var(--bg-url-tile);
+    color: var(--text-url);
+    border-radius: 14px;
+    border: 1.5px solid var(--col-accent);
+    box-shadow: var(--shadow-tile);
+    padding: 6px 10px 16px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.12s, background-color 0.15s, color 0.15s;
+  }
+
+  .url-tile:active {
+    transform: scale(0.96);
+  }
+
+  .url-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+    width: 100%;
+  }
+
+  .browser-badge {
+    position: absolute;
+    right: 6px;
+    bottom: 4px;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 6px;
+    background-color: var(--badge-bg);
+    color: var(--badge-text);
+    line-height: 1.2;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .browser-badge img {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    object-fit: cover;
+  }
+
+  .empty-tile {
+    width: 132px;
+    height: 68px;
+    flex-shrink: 0;
+    border-radius: 14px;
+    background-color: var(--empty-slot);
+    border: 1px dashed var(--border-tile);
+  }
+
+  .url-tile.is-moving {
+    background-color: var(--moving-bg) !important;
+    color: var(--moving-text) !important;
+    transform: scale(1.04);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+    z-index: 25;
+    border: 2.5px solid var(--accent);
+  }
+
+  .url-tile.is-moving .browser-badge {
+    background-color: var(--moving-text);
+    color: var(--moving-bg);
+  }
+<!--【パート 3 / 7】CSS最終部分＋HTMLボディ骨格 -->
+  .move-bar {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: var(--modal-bg);
+    border: 1px solid var(--accent);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    border-radius: 18px;
+    padding: 8px 12px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    z-index: 50;
+  }
+
+  .move-bar.active {
+    display: flex;
+  }
+
+  .move-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: none;
+    background-color: var(--bg-cat-tile);
+    color: var(--text-cat);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .move-done-btn {
+    padding: 0 14px;
+    height: 38px;
+    border-radius: 10px;
+    border: none;
+    background-color: var(--accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: var(--modal-overlay);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+
+  .modal-overlay.active {
+    display: flex;
+  }
+
+  .modal-card {
+    background-color: var(--modal-bg);
+    color: var(--text-url);
+    border-radius: 18px;
+    width: 100%;
+    max-width: 340px;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 18px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    border: 1px solid var(--border-tile);
+  }
+
+  .modal-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0 0 14px 0;
+    text-align: center;
+  }
+
+  .menu-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .menu-item-btn {
+    width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+    border: none;
+    background-color: var(--bg-cat-tile);
+    color: var(--text-cat);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .menu-item-btn.danger {
+    color: var(--danger);
+  }
+
+  .form-group {
+    margin-bottom: 12px;
+  }
+
+  .form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    opacity: 0.85;
+  }
+
+  .form-input, .form-select {
+    width: 100%;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--input-border);
+    background-color: var(--input-bg);
+    color: var(--text-url);
+    font-size: 13px;
+    user-select: text;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .btn-primary {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    border: none;
+    background-color: var(--accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-secondary {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    border: none;
+    background-color: var(--bg-cat-tile);
+    color: var(--text-cat);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .browser-list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    background-color: var(--input-bg);
+    border-radius: 10px;
+    margin-bottom: 6px;
+    font-size: 12.5px;
+  }
+
+  .small-del-btn {
+    background: none;
+    border: none;
+    color: var(--danger);
+    font-weight: 700;
+    cursor: pointer;
+    padding: 4px 8px;
+  }
+</style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="app-title">BALancher v1.4.3</div>
+    <div class="top-actions">
+      <button class="icon-btn" onclick="openMainMenu()">☰ メニュー</button>
+    </div>
+  </div>
+
+  <div class="board-viewport" id="viewport">
+    <div class="board-grid" id="boardGrid"></div>
+  </div>
+
+  <div class="move-bar" id="moveBar">
+    <button class="move-btn" onclick="moveActiveItem(-1, 0)">◀</button>
+    <button class="move-btn" onclick="moveActiveItem(0, -1)">▲</button>
+    <button class="move-btn" onclick="moveActiveItem(0, 1)">▼</button>
+    <button class="move-btn" onclick="moveActiveItem(1, 0)">▶</button>
+    <button class="move-done-btn" onclick="finishMoveMode()">完了</button>
+  </div>
+
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModalOnBg(event)">
+    <div class="modal-card" id="modalCard"></div>
+  </div>
+
+<!--【パート 4 / 7】JavaScript前半（初期データ・保存・テーマ・ボード描画） -->
+<script>
+const DEFAULT_BROWSERS = [
+  { id: 'bra', name: 'Brave', badge: 'Bra', pkg: 'com.brave.browser', icon: '' },
+  { id: 'chr', name: 'Chrome', badge: 'Chr', pkg: 'com.android.chrome', icon: '' },
+  { id: 'viv', name: 'Vivaldi', badge: 'Viv', pkg: 'com.vivaldi.browser', icon: '' },
+  { id: 'que', name: 'Quetta', badge: 'Que', pkg: 'net.quetta.browser', icon: '' },
+  { id: 'via', name: 'Via', badge: 'Via', pkg: 'mark.via.gp', icon: '' }
+];
+
+const INITIAL_DATA = {
+  theme: 'dark',
+  defaultWebBrowser: 'bra',
+  defaultLocalBrowser: 'via',
+  browsers: JSON.parse(JSON.stringify(DEFAULT_BROWSERS)),
+  categories: [
+    {
+      id: 'cat_1',
+      name: 'ニュース',
+      items: [
+        { id: 'u_1', title: 'Yahoo!ニュース', url: 'https://yahoo.co.jp', browserId: '' },
+        { id: 'u_2', title: 'NHK NEWS WEB', url: 'https://nhk.or.jp', browserId: 'chr' }
+      ]
+    },
+    {
+      id: 'cat_2',
+      name: 'ツール',
+      items: [
+        { id: 'u_3', title: 'Google 翻訳', url: 'https://google.co.jp', browserId: 'viv' },
+        { id: 'u_4', title: '天気予報', url: 'https://tenki.jp', browserId: '' }
+      ]
+    },
+    {
+      id: 'cat_3',
+      name: 'ローカルHTML',
+      items: [
+        { id: 'u_5', title: '自作メモ帳アプリ', url: 'file:///storage/emulated/0/Download/memo.html', browserId: '' },
+        { id: 'u_6', title: '特殊条件計算機', url: 'file:///storage/emulated/0/Download/calc.html', browserId: 'via' }
+      ]
+    }
+  ]
+};
+
+let appState = loadState();
+let movingTarget = null;
+let pressTimer = null;
+let isLongPressTriggered = false;
+let touchStartPos = { x: 0, y: 0 };
+
+applyTheme(appState.theme);
+renderBoard();
+
+// ▼ Web Share Target 受付（共有から現在ページを登録）
+const shareParams = new URLSearchParams(location.search);
+const sharedUrlRaw = (shareParams.get('url') || shareParams.get('text') || '').trim();
+if (sharedUrlRaw && /^(https?|file):\/\//i.test(sharedUrlRaw)) {
+  const sharedTitle = (shareParams.get('title') || sharedUrlRaw).trim();
+  setTimeout(function() { openShareRegister(sharedTitle, sharedUrlRaw); }, 400);
+}
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('balancher_state_v1');
+    if (saved) return JSON.parse(saved);
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(INITIAL_DATA));
+}
+
+function saveState() {
+  const jsonStr = JSON.stringify(appState);
+  try {
+    localStorage.setItem('balancher_state_v1', jsonStr);
+  } catch (e) {}
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  appState.theme = theme;
+}
+
+function isLocalHtml(url) {
+  const lower = url.trim().toLowerCase();
+  return lower.startsWith('file://') || lower.startsWith('/') || lower.endsWith('.html') || lower.endsWith('.htm');
+}
+
+function resolveBrowser(item) {
+  let bId = item.browserId;
+  if (!bId) {
+    bId = isLocalHtml(item.url) ? appState.defaultLocalBrowser : appState.defaultWebBrowser;
+  }
+  return appState.browsers.find(b => b.id === bId) || appState.browsers[0];
+}
+
+function renderBoard() {
+  const grid = document.getElementById('boardGrid');
+  // 再描画前の各列スクロール位置を退避（列ごと独立スクロールの位置保持）
+  const savedScroll = {};
+  grid.querySelectorAll('.category-column').forEach(col => {
+    savedScroll[col.dataset.catIdx] = col.scrollTop;
+  });
+  grid.innerHTML = '';
+
+  let maxRows = 0;
+  appState.categories.forEach(c => {
+    if (c.items.length > maxRows) maxRows = c.items.length;
+  });
+
+  appState.categories.forEach((cat, catIdx) => {
+    const col = document.createElement('div');
+    col.className = 'category-column';
+    col.dataset.catIdx = catIdx;
+
+    const catTile = document.createElement('div');
+    catTile.className = 'cat-tile';
+    catTile.innerHTML = `<div class="cat-tile-text">${escapeHtml(cat.name)}</div>`;
+    attachPressHandlers(catTile,
+      () => {},
+      () => openCategoryMenu(catIdx)
+    );
+    col.appendChild(catTile);
+
+    for (let rowIdx = 0; rowIdx < maxRows; rowIdx++) {
+      const item = cat.items[rowIdx];
+      if (item) {
+        const tile = document.createElement('div');
+        tile.className = 'url-tile';
+        tile.dataset.catIdx = catIdx;
+        tile.dataset.itemIdx = rowIdx;
+
+        if (movingTarget && movingTarget.catIdx === catIdx && movingTarget.itemIdx === rowIdx) {
+          tile.classList.add('is-moving');
+        }
+
+        const browser = resolveBrowser(item);
+        const badgeHtml = browser
+          ? (browser.icon
+              ? `<span class="browser-badge"><img src="${escapeHtml(browser.icon)}" alt="">${escapeHtml(browser.badge)}</span>`
+              : `<span class="browser-badge">[${escapeHtml(browser.badge)}]</span>`)
+          : '';
+
+        tile.innerHTML = `
+          <div class="url-title">${escapeHtml(item.title)}</div>
+          ${badgeHtml}
+        `;
+
+        if (movingTarget) {
+          setupDragMoveHandlers(tile, catIdx, rowIdx);
+        } else {
+          attachPressHandlers(tile,
+            () => launchUrl(item),
+            () => openUrlContextMenu(catIdx, rowIdx)
+          );
+        }
+        col.appendChild(tile);
+      } else {
+        const empty = document.createElement('div');
+        empty.className = 'empty-tile';
+        if (movingTarget) {
+          empty.onclick = () => moveTargetTo(catIdx, cat.items.length);
+        }
+        col.appendChild(empty);
+      }
+    }
+
+    grid.appendChild(col);
+  });
+
+  // スクロール位置を復元
+  grid.querySelectorAll('.category-column').forEach(col => {
+    if (savedScroll[col.dataset.catIdx] !== undefined) {
+      col.scrollTop = savedScroll[col.dataset.catIdx];
+    }
+  });
+}
+
+function revealMovingTile() {
+  const t = document.querySelector('.url-tile.is-moving');
+  if (t) t.scrollIntoView({ block: 'nearest' });
+}
+let isPinching = false;
+let isScrolling = false;
+let scrollCooldownTimer = null;
+
+function markScrolling() {
+  isScrolling = true;
+  clearTimeout(pressTimer);
+  clearTimeout(scrollCooldownTimer);
+  scrollCooldownTimer = setTimeout(() => {
+    isScrolling = false;
+  }, 150);
+}
+
+document.addEventListener('scroll', markScrolling, true);
+
+document.addEventListener('touchstart', (e) => {
+  if (e.touches.length >= 2) {
+    isPinching = true;
+    clearTimeout(pressTimer);
+  }
+}, { passive: true });
+
+document.addEventListener('touchend', (e) => {
+  if (e.touches.length === 0) {
+    setTimeout(() => { isPinching = false; }, 120);
+  }
+}, { passive: true });
+
+function attachPressHandlers(el, onTap, onLongPress) {
+  let moved = false;
+
+  const start = (e) => {
+    if (e.touches && e.touches.length >= 2) {
+      isPinching = true;
+      clearTimeout(pressTimer);
+      return;
+    }
+    moved = false;
+    isLongPressTriggered = false;
+    const t = e.touches ? e.touches[0] : e;
+    touchStartPos = { x: t.clientX, y: t.clientY };
+
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => {
+      if (isPinching || isScrolling || moved) return;
+      isLongPressTriggered = true;
+      if (navigator.vibrate) navigator.vibrate(35);
+      onLongPress();
+    }, 480);
+  };
+
+  const move = (e) => {
+    if (e.touches && e.touches.length >= 2) {
+      isPinching = true;
+      moved = true;
+      clearTimeout(pressTimer);
+      return;
+    }
+    const t = e.touches ? e.touches[0] : e;
+    const dx = Math.abs(t.clientX - touchStartPos.x);
+    const dy = Math.abs(t.clientY - touchStartPos.y);
+    if (dx > 6 || dy > 6) {
+      moved = true;
+      clearTimeout(pressTimer);
+    }
+  };
+
+  const end = (e) => {
+    clearTimeout(pressTimer);
+    if (isPinching || isScrolling || moved || (e.touches && e.touches.length > 0)) {
+      return;
+    }
+    if (!isLongPressTriggered && e.type !== 'touchcancel') {
+      if (e.cancelable) e.preventDefault();
+      onTap();
+    }
+  };
+
+  el.addEventListener('touchstart', start, { passive: true });
+  el.addEventListener('touchmove', move, { passive: true });
+  el.addEventListener('touchend', end);
+  el.addEventListener('touchcancel', () => {
+    moved = true;
+    clearTimeout(pressTimer);
+  });
+  el.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (!isLongPressTriggered && !isPinching && !isScrolling && !moved) onLongPress();
+  });
+}
+
+function launchUrl(item) {
+  const browser = resolveBrowser(item);
+  const targetUrl = item.url.trim();
+  const pkg = browser ? browser.pkg : '';
+
+  if (targetUrl.startsWith('http://') || targetUrl.startsWith('https://')) {
+    if (/Android/i.test(navigator.userAgent) && pkg) {
+      const cleanUrl = targetUrl.replace(/^https?:\/\//, '');
+      const scheme = targetUrl.startsWith('https://') ? 'https' : 'http';
+      window.location.href = `intent://${cleanUrl}#Intent;scheme=${scheme};package=${pkg};S.browser_fallback_url=${encodeURIComponent(targetUrl)};end`;
+      return;
+    }
+    window.open(targetUrl, '_blank');
+  } else {
+    // ローカルHTML: file:// はPWAから直接開けないため、intentで指定ブラウザへ渡す
+    if (/Android/i.test(navigator.userAgent) && pkg) {
+      const cleanPath = targetUrl.replace(/^file:\/\//, '');
+      window.location.href = `intent://${cleanPath}#Intent;scheme=file;package=${pkg};end`;
+      return;
+    }
+    alert(`【起動テスト】\nタイトル: ${item.title}\nパス: ${targetUrl}\n指定ブラウザ: ${browser ? browser.name : 'デフォルト'} (${pkg})\n\n※Android端末上でのみ直接起動できます。`);
+  }
+}
+
+function openUrlContextMenu(catIdx, itemIdx) {
+  const item = appState.categories[catIdx].items[itemIdx];
+  showModal(`
+    <div class="modal-title">${escapeHtml(item.title)}</div>
+    <div class="menu-list">
+      <button class="menu-item-btn" onclick="startMoveMode(${catIdx}, ${itemIdx})">✥ 移動（並べ替え）</button>
+      <button class="menu-item-btn" onclick="openUrlForm(${catIdx}, ${itemIdx})">✎ 編集</button>
+      <button class="menu-item-btn" onclick="duplicateUrl(${catIdx}, ${itemIdx})">❐ 複製（すぐ下の行へ）</button>
+      <button class="menu-item-btn danger" onclick="deleteUrl(${catIdx}, ${itemIdx})">✕ 削除</button>
+      <button class="btn-secondary" style="margin-top:6px" onclick="closeModal()">キャンセル</button>
+    </div>
+  `);
+}
+
+function duplicateUrl(catIdx, itemIdx) {
+  const orig = appState.categories[catIdx].items[itemIdx];
+  const copy = {
+    id: 'u_' + Date.now(),
+    title: orig.title,
+    url: orig.url,
+    browserId: orig.browserId
+  };
+  appState.categories[catIdx].items.splice(itemIdx + 1, 0, copy);
+  saveState();
+  closeModal();
+  renderBoard();
+}
+
+function deleteUrl(catIdx, itemIdx) {
+  appState.categories[catIdx].items.splice(itemIdx, 1);
+  saveState();
+  closeModal();
+  renderBoard();
+}
+
+function startMoveMode(catIdx, itemIdx) {
+  closeModal();
+  movingTarget = { catIdx, itemIdx };
+  document.getElementById('moveBar').classList.add('active');
+  renderBoard();
+}
+
+function finishMoveMode() {
+  // 着地点（完了時）だけタイルへスクロール追従させる
+  const t = document.querySelector('.url-tile.is-moving');
+  const landedCat = t ? t.dataset.catIdx : null;
+  const landedIdx = t ? t.dataset.itemIdx : null;
+  movingTarget = null;
+  document.getElementById('moveBar').classList.remove('active');
+  saveState();
+  renderBoard();
+  if (landedCat !== null) {
+    const tile = document.querySelector('.url-tile[data-catIdx="' + landedCat + '"][data-itemIdx="' + landedIdx + '"]');
+    if (tile) tile.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+function moveActiveItem(dCol, dRow) {
+  if (!movingTarget) return;
+  const { catIdx, itemIdx } = movingTarget;
+  const newCatIdx = catIdx + dCol;
+  if (newCatIdx < 0 || newCatIdx >= appState.categories.length) return;
+
+  const item = appState.categories[catIdx].items.splice(itemIdx, 1)[0];
+  const targetList = appState.categories[newCatIdx].items;
+
+  let newItemIdx = itemIdx + dRow;
+  if (newItemIdx < 0) newItemIdx = 0;
+  if (newItemIdx > targetList.length) newItemIdx = targetList.length;
+
+  targetList.splice(newItemIdx, 0, item);
+  movingTarget = { catIdx: newCatIdx, itemIdx: newItemIdx };
+  renderBoard();
+  revealMovingTile();
+}
+
+function moveTargetTo(targetCatIdx, targetItemIdx) {
+  if (!movingTarget) return;
+  const { catIdx, itemIdx } = movingTarget;
+  const item = appState.categories[catIdx].items.splice(itemIdx, 1)[0];
+  const targetList = appState.categories[targetCatIdx].items;
+  const insertIdx = Math.min(targetItemIdx, targetList.length);
+  targetList.splice(insertIdx, 0, item);
+  movingTarget = { catIdx: targetCatIdx, itemIdx: insertIdx };
+  renderBoard();
+}
+
+function setupDragMoveHandlers(tile, catIdx, rowIdx) {
+  tile.onclick = () => {
+    if (movingTarget.catIdx === catIdx && movingTarget.itemIdx === rowIdx) return;
+    moveTargetTo(catIdx, rowIdx);
+  };
+
+  if (movingTarget.catIdx === catIdx && movingTarget.itemIdx === rowIdx) {
+    let autoScrollTimer = null;
+    const viewport = document.getElementById('viewport');
+    const ownCol = tile.closest('.category-column');
+
+    tile.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      const touch = e.touches[0];
+      const rect = viewport.getBoundingClientRect();
+      const edge = 48;
+      let scrollX = 0;
+      let scrollY = 0;
+
+      if (touch.clientX < rect.left + edge) scrollX = -12;
+      else if (touch.clientX > rect.right - edge) scrollX = 12;
+
+      if (touch.clientY < rect.top + edge) scrollY = -12;
+      else if (touch.clientY > rect.bottom - edge) scrollY = 12;
+
+      clearInterval(autoScrollTimer);
+      if (scrollX !== 0 || scrollY !== 0) {
+        autoScrollTimer = setInterval(() => {
+          viewport.scrollLeft += scrollX;
+          if (ownCol) ownCol.scrollTop += scrollY;
+        }, 20);
+      }
+
+      tile.style.pointerEvents = 'none';
+      const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+      tile.style.pointerEvents = '';
+
+      if (elemBelow) {
+        const targetTile = elemBelow.closest('.url-tile');
+        const targetCol = elemBelow.closest('.category-column');
+        if (targetTile && targetTile !== tile) {
+          const tCat = parseInt(targetTile.dataset.catIdx, 10);
+          const tRow = parseInt(targetTile.dataset.itemIdx, 10);
+          moveTargetTo(tCat, tRow);
+        } else if (targetCol && !targetTile) {
+          const tCat = parseInt(targetCol.dataset.catIdx, 10);
+          if (tCat !== movingTarget.catIdx) {
+            moveTargetTo(tCat, appState.categories[tCat].items.length);
+          }
+        }
+      }
+    }, { passive: false });
+
+    tile.addEventListener('touchend', () => {
+      clearInterval(autoScrollTimer);
+    });
+  }
+}
+<!--【パート 6 / 7】JavaScript後半（分類ヘッダーメニュー・URL登録＆編集フォーム・メインメニュー・ブラウザ管理） -->
+const KNOWN_BROWSERS = [
+  { name: 'Aloha', pkg: 'com.alohamobile.browser' },
+  { name: 'Edge', pkg: 'com.microsoft.emmx' },
+  { name: 'Firefox', pkg: 'org.mozilla.firefox' },
+  { name: 'Firefox Focus', pkg: 'org.mozilla.focus' },
+  { name: 'Opera', pkg: 'com.opera.browser' },
+  { name: 'Opera GX', pkg: 'com.opera.gx' },
+  { name: 'DuckDuckGo', pkg: 'com.duckduckgo.mobile.android' },
+  { name: 'Kiwi', pkg: 'com.kiwibrowser.browser' },
+  { name: 'Samsung Internet', pkg: 'com.sec.android.app.sbrowser' },
+  { name: 'Tor Browser', pkg: 'org.torproject.torbrowser' },
+  { name: 'Soul', pkg: 'com.mycompany.app.soulbrowser' },
+  { name: 'Sleipnir', pkg: 'jp.co.fenrir.android.sleipnir' },
+  { name: 'Yandex', pkg: 'com.yandex.browser' },
+  { name: 'Brave', pkg: 'com.brave.browser' },
+  { name: 'Chrome', pkg: 'com.android.chrome' },
+  { name: 'Vivaldi', pkg: 'com.vivaldi.browser' },
+  { name: 'Quetta', pkg: 'net.quetta.browser' },
+  { name: 'Via', pkg: 'mark.via.gp' }
+];
+
+function generateUniqueBadge(name) {
+  const clean = name.replace(/[^a-zA-Z0-9]/g, '');
+  if (!clean) return 'Web';
+  let base = clean.charAt(0).toUpperCase() + clean.slice(1, 3).toLowerCase();
+  const exists = (b) => appState.browsers.some(item => item.badge.toLowerCase() === b.toLowerCase());
+  if (!exists(base)) return base;
+  if (clean.length >= 4) {
+    const alt = clean.charAt(0).toUpperCase() + clean.slice(1, 4).toLowerCase();
+    if (!exists(alt)) return alt;
+  }
+  return base;
+}
+
+function openCategoryMenu(catIdx) {
+  const cat = appState.categories[catIdx];
+  showModal(`
+    <div class="modal-title">分類: ${escapeHtml(cat.name)}</div>
+    <div class="menu-list">
+      <button class="menu-item-btn" style="background:var(--accent); color:#fff;" onclick="openUrlForm(${catIdx}, -1)">＋ URL登録（この分類へ）</button>
+      <button class="menu-item-btn" onclick="renameCategory(${catIdx})">✎ 分類名の変更</button>
+      <button class="menu-item-btn" onclick="moveCategory(${catIdx}, -1)">◀ 列を左へ移動</button>
+      <button class="menu-item-btn" onclick="moveCategory(${catIdx}, 1)">▶ 列を右へ移動</button>
+      <button class="menu-item-btn" onclick="addCategory(${catIdx})">＋ 新しい分類列を右に追加</button>
+      <button class="menu-item-btn danger" onclick="deleteCategory(${catIdx})">✕ この分類を削除</button>
+      <button class="btn-secondary" style="margin-top:6px" onclick="closeModal()">キャンセル</button>
+    </div>
+  `);
+}
+
+function renameCategory(catIdx) {
+  const current = appState.categories[catIdx].name;
+  const next = prompt('新しい分類名を入力してください', current);
+  if (next && next.trim()) {
+    appState.categories[catIdx].name = next.trim();
+    saveState();
+    closeModal();
+    renderBoard();
+  }
+}
+
+function moveCategory(catIdx, dir) {
+  const nextIdx = catIdx + dir;
+  if (nextIdx < 0 || nextIdx >= appState.categories.length) return;
+  const col = appState.categories.splice(catIdx, 1)[0];
+  appState.categories.splice(nextIdx, 0, col);
+  saveState();
+  closeModal();
+  renderBoard();
+}
+
+function addCategory(afterIdx) {
+  const name = prompt('新しい分類名を入力してください', '新規分類');
+  if (name && name.trim()) {
+    appState.categories.splice(afterIdx + 1, 0, {
+      id: 'cat_' + Date.now(),
+      name: name.trim(),
+      items: []
+    });
+    saveState();
+    closeModal();
+    renderBoard();
+  }
+}
+
+function deleteCategory(catIdx) {
+  if (appState.categories.length <= 1) {
+    alert('最後の1列は削除できません。');
+    return;
+  }
+  if (confirm(`分類「${appState.categories[catIdx].name}」と中のURLをすべて削除しますか？`)) {
+    appState.categories.splice(catIdx, 1);
+    saveState();
+    closeModal();
+    renderBoard();
+  }
+}
+
+function openUrlForm(catIdx, itemIdx) {
+  const isEdit = itemIdx >= 0;
+  const item = isEdit
+    ? appState.categories[catIdx].items[itemIdx]
+    : { title: '', url: '', browserId: '' };
+
+  const catOptions = appState.categories.map((c, idx) =>
+    `<option value="${idx}" ${idx === catIdx ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
+  ).join('');
+
+  const browserOptions = [
+    `<option value="" ${item.browserId === '' ? 'selected' : ''}>デフォルト（Web=Brave / ローカル=Via）</option>`,
+    ...appState.browsers.map(b =>
+      `<option value="${b.id}" ${item.browserId === b.id ? 'selected' : ''}>${escapeHtml(b.name)} [${escapeHtml(b.badge)}]</option>`
+    )
+  ].join('');
+
+  showModal(`
+    <div class="modal-title">${isEdit ? 'URLの編集' : '新規URL登録'}</div>
+    <div class="form-group">
+      <label class="form-label">分類</label>
+      <select class="form-select" id="formCat">${catOptions}</select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">タイトル（2行まで表示）</label>
+      <input type="text" class="form-input" id="formTitle" value="${escapeHtml(item.title)}" placeholder="例: Yahoo!ニュース">
+    </div>
+    <div class="form-group">
+      <label class="form-label">URL または ローカルHTMLパス</label>
+      <input type="text" class="form-input" id="formUrl" value="${escapeHtml(item.url)}" placeholder="https://... または file:///storage/...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">開くブラウザ</label>
+      <select class="form-select" id="formBrowser">${browserOptions}</select>
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="closeModal()">キャンセル</button>
+      <button class="btn-primary" onclick="submitUrlForm(${catIdx}, ${itemIdx})">保存</button>
+    </div>
+  `);
+}
+
+function submitUrlForm(origCatIdx, origItemIdx) {
+  const targetCatIdx = parseInt(document.getElementById('formCat').value, 10);
+  const title = document.getElementById('formTitle').value.trim();
+  const url = document.getElementById('formUrl').value.trim();
+  const browserId = document.getElementById('formBrowser').value;
+
+  if (!title || !url) {
+    alert('タイトルとURLを入力してください。');
+    return;
+  }
+
+  if (origItemIdx >= 0) {
+    const existing = appState.categories[origCatIdx].items[origItemIdx];
+    existing.title = title;
+    existing.url = url;
+    existing.browserId = browserId;
+    if (origCatIdx !== targetCatIdx) {
+      appState.categories[origCatIdx].items.splice(origItemIdx, 1);
+      appState.categories[targetCatIdx].items.push(existing);
+    }
+  } else {
+    appState.categories[targetCatIdx].items.push({
+      id: 'u_' + Date.now(),
+      title,
+      url,
+      browserId
+    });
+  }
+
+  saveState();
+  closeModal();
+  renderBoard();
+}
+
+function openShareRegister(title, url) {
+  const catOptions = appState.categories.map((c, idx) =>
+    `<option value="${idx}">${escapeHtml(c.name)}</option>`
+  ).join('');
+  const browserOptions = [
+    `<option value="">デフォルト</option>`,
+    ...appState.browsers.map(b =>
+      `<option value="${b.id}">${escapeHtml(b.name)} [${escapeHtml(b.badge)}]</option>`
+    )
+  ].join('');
+
+  showModal(`
+    <div class="modal-title">共有から登録</div>
+    <div class="form-group">
+      <label class="form-label">分類</label>
+      <select class="form-select" id="shareCat">${catOptions}</select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">タイトル</label>
+      <input type="text" class="form-input" id="shareTitle" value="${escapeHtml(title)}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">URL</label>
+      <input type="text" class="form-input" id="shareUrl" value="${escapeHtml(url)}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">開くブラウザ</label>
+      <select class="form-select" id="shareBrowser">${browserOptions}</select>
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="closeModal()">破棄</button>
+      <button class="btn-primary" onclick="submitShareRegister()">保存</button>
+    </div>
+  `);
+}
+
+function submitShareRegister() {
+  const catIdx = parseInt(document.getElementById('shareCat').value, 10);
+  const title = document.getElementById('shareTitle').value.trim();
+  const url = document.getElementById('shareUrl').value.trim();
+  if (!title || !url) {
+    alert('タイトルとURLを入力してください。');
+    return;
+  }
+  appState.categories[catIdx].items.push({
+    id: 'u_' + Date.now(),
+    title,
+    url,
+    browserId: document.getElementById('shareBrowser').value
+  });
+  saveState();
+  closeModal();
+  renderBoard();
+}
+
+function openMainMenu() {
+  const isDark = appState.theme === 'dark';
+  showModal(`
+    <div class="modal-title">メインメニュー</div>
+    <div class="menu-list">
+      <button class="menu-item-btn" onclick="toggleTheme()">
+        テーマ切替: 現在【${isDark ? 'ダーク' : 'ライト'}】 ➔ ${isDark ? 'ライト' : 'ダーク'}へ
+      </button>
+      <button class="menu-item-btn" onclick="openBrowserManager()">🌐 ブラウザ管理（追加・削除・標準設定）</button>
+      <button class="menu-item-btn" onclick="openBookmarkImporter()">📥 ブラウザのブックマークHTML取込</button>
+      <button class="menu-item-btn" onclick="openBackupManager()">💾 バックアップ（JSON保存・復元）</button>
+      <button class="btn-secondary" style="margin-top:6px" onclick="closeModal()">閉じる</button>
+    </div>
+  `);
+}
+
+function toggleTheme() {
+  const next = appState.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  saveState();
+  openMainMenu();
+}
+
+function openBrowserManager() {
+  const listHtml = appState.browsers.map((b, idx) => `
+    <div class="browser-list-item">
+      <span><strong>[${escapeHtml(b.badge)}]</strong> ${escapeHtml(b.name)}</span>
+      <button class="small-del-btn" onclick="removeBrowser(${idx})">削除</button>
+    </div>
+  `).join('');
+
+  const webOpts = appState.browsers.map(b =>
+    `<option value="${b.id}" ${b.id === appState.defaultWebBrowser ? 'selected' : ''}>${escapeHtml(b.name)} [${escapeHtml(b.badge)}]</option>`
+  ).join('');
+
+  const localOpts = appState.browsers.map(b =>
+    `<option value="${b.id}" ${b.id === appState.defaultLocalBrowser ? 'selected' : ''}>${escapeHtml(b.name)} [${escapeHtml(b.badge)}]</option>`
+  ).join('');
+
+  const presetOpts = [
+    `<option value="">-- 候補から選ぶ（自動入力） --</option>`,
+    ...KNOWN_BROWSERS.map((kb, idx) => `<option value="${idx}">${escapeHtml(kb.name)}</option>`)
+  ].join('');
+
+  showModal(`
+    <div class="modal-title">ブラウザ管理</div>
+    <div class="form-group">
+      <label class="form-label">Webページのデフォルトブラウザ</label>
+      <select class="form-select" onchange="appState.defaultWebBrowser=this.value; saveState(); renderBoard();">${webOpts}</select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">ローカルHTMLのデフォルトブラウザ</label>
+      <select class="form-select" onchange="appState.defaultLocalBrowser=this.value; saveState(); renderBoard();">${localOpts}</select>
+    </div>
+    <div class="form-label" style="margin-top:12px;">登録済みブラウザ一覧</div>
+    ${listHtml}
+    <hr style="border:0; border-top:1px solid var(--border-tile); margin:12px 0;">
+    <div class="form-label">新しいブラウザを追加</div>
+    <div class="form-group">
+      <select class="form-select" onchange="onSelectPresetBrowser(this.value)" style="margin-bottom:6px;">
+        ${presetOpts}
+      </select>
+      <input type="text" class="form-input" id="newBName" oninput="onInputBrowserName(this.value)" placeholder="ブラウザ名（例: Aloha）" style="margin-bottom:6px;">
+      <input type="text" class="form-input" id="newBBadge" placeholder="略号バッジ（自動生成・編集可）" style="margin-bottom:6px;">
+      <input type="text" class="form-input" id="newBPkg" placeholder="パッケージ名（候補選択で自動入力）" style="margin-bottom:6px;">
+      <input type="text" class="form-input" id="newBIcon" placeholder="アイコン画像ファイル名（任意: aloha.png）">
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="openMainMenu()">戻る</button>
+      <button class="btn-primary" onclick="addNewBrowser()">ブラウザ追加</button>
+    </div>
+  `);
+}
+
+function onSelectPresetBrowser(idxStr) {
+  if (idxStr === '') return;
+  const kb = KNOWN_BROWSERS[parseInt(idxStr, 10)];
+  if (!kb) return;
+  document.getElementById('newBName').value = kb.name;
+  document.getElementById('newBBadge').value = generateUniqueBadge(kb.name);
+  document.getElementById('newBPkg').value = kb.pkg;
+}
+
+function onInputBrowserName(val) {
+  if (val.trim()) {
+    document.getElementById('newBBadge').value = generateUniqueBadge(val.trim());
+  }
+}
+
+function addNewBrowser() {
+  const name = document.getElementById('newBName').value.trim();
+  const badge = document.getElementById('newBBadge').value.trim();
+  const pkg = document.getElementById('newBPkg').value.trim();
+  const icon = document.getElementById('newBIcon').value.trim();
+  if (!name || !badge || !pkg) {
+    alert('ブラウザ名・略号・パッケージ名は必須です（上の候補から選ぶと自動入力されます）。');
+    return;
+  }
+  appState.browsers.push({
+    id: 'b_' + Date.now(),
+    name,
+    badge,
+    pkg,
+    icon
+  });
+  saveState();
+  openBrowserManager();
+}
+
+function removeBrowser(idx) {
+  if (appState.browsers.length <= 1) {
+    alert('最低1つのブラウザが必要です。');
+    return;
+  }
+  appState.browsers.splice(idx, 1);
+  saveState();
+  openBrowserManager();
+  renderBoard();
+}
+
+<!--【パート 7 / 7】JavaScript最終部分（ブックマークHTMLインポート・JSONバックアップ・モーダル制御・HTML閉じタグ） -->
+function openBookmarkImporter() {
+  const browserOpts = [
+    `<option value="">不明（デフォルト設定に従う）</option>`,
+    ...appState.browsers.map(b => `<option value="${b.id}">${escapeHtml(b.name)} [${escapeHtml(b.badge)}]</option>`)
+  ].join('');
+
+  showModal(`
+    <div class="modal-title">ブックマークHTML取込</div>
+    <div class="form-group">
+      <label class="form-label">1. エクスポート元のブラウザを選択</label>
+      <select class="form-select" id="importSourceBrowser">${browserOpts}</select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">2. bookmarks.html ファイルを選択</label>
+      <input type="file" class="form-input" id="importHtmlFile" accept=".html,.htm">
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="openMainMenu()">戻る</button>
+      <button class="btn-primary" onclick="executeHtmlImport()">取り込み実行</button>
+    </div>
+  `);
+}
+
+function executeHtmlImport() {
+  const fileInput = document.getElementById('importHtmlFile');
+  const sourceBrowserId = document.getElementById('importSourceBrowser').value;
+  if (!fileInput.files || !fileInput.files[0]) {
+    alert('HTMLファイルを選択してください。');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(e.target.result, 'text/html');
+    const links = doc.querySelectorAll('a');
+    let importedCount = 0;
+
+    const folderMap = {};
+
+    links.forEach(a => {
+      const url = a.getAttribute('href');
+      const title = a.textContent.trim();
+      if (!url || !title) return;
+
+      let folderName = 'インポート';
+      const dl = a.closest('dl');
+      if (dl && dl.previousElementSibling && dl.previousElementSibling.tagName === 'H3') {
+        folderName = dl.previousElementSibling.textContent.trim() || 'インポート';
+      }
+
+      if (!folderMap[folderName]) folderMap[folderName] = [];
+      folderMap[folderName].push({
+        id: 'u_' + Date.now() + '_' + importedCount,
+        title,
+        url,
+        browserId: sourceBrowserId
+      });
+      importedCount++;
+    });
+
+    Object.keys(folderMap).forEach(fName => {
+      let existingCat = appState.categories.find(c => c.name === fName);
+      if (!existingCat) {
+        existingCat = { id: 'cat_' + Date.now() + '_' + Math.random(), name: fName, items: [] };
+        appState.categories.push(existingCat);
+      }
+      existingCat.items.push(...folderMap[fName]);
+    });
+
+    saveState();
+    alert(`${importedCount} 件のブックマークを取り込みました！`);
+    closeModal();
+    renderBoard();
+  };
+  reader.readAsText(fileInput.files[0]);
+}
+
+function openBackupManager() {
+  showModal(`
+    <div class="modal-title">バックアップ＆復元</div>
+    <div class="menu-list">
+      <button class="menu-item-btn" onclick="exportJsonBackup()">📤 JSONファイルとして書き出し</button>
+      <div class="form-group" style="margin-top:10px;">
+        <label class="form-label">📥 JSONファイルから完全復元</label>
+        <input type="file" class="form-input" id="restoreJsonFile" accept=".json">
+      </div>
+      <button class="btn-primary" onclick="importJsonBackup()">復元を実行</button>
+      <button class="btn-secondary" style="margin-top:8px;" onclick="openMainMenu()">戻る</button>
+    </div>
+  `);
+}
+
+function exportJsonBackup() {
+  const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `balancher_backup_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+}
+
+function importJsonBackup() {
+  const input = document.getElementById('restoreJsonFile');
+  if (!input.files || !input.files[0]) {
+    alert('JSONファイルを選択してください。');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (parsed && Array.isArray(parsed.categories)) {
+        appState = parsed;
+        applyTheme(appState.theme || 'dark');
+        saveState();
+        alert('バックアップから復元しました！');
+        closeModal();
+        renderBoard();
+      } else {
+        alert('無効なバックアップファイルです。');
+      }
+    } catch (err) {
+      alert('ファイルの読み込みに失敗しました。');
+    }
+  };
+  reader.readAsText(input.files[0]);
+}
+
+function showModal(html) {
+  document.getElementById('modalCard').innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('active');
+}
+
+function closeModalOnBg(e) {
+  if (e.target.id === 'modalOverlay') closeModal();
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+</script>
+</body>
+</html>
