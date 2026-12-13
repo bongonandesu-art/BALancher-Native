@@ -14,7 +14,7 @@ jobs:
       BALANCHER_STORE_PASSWORD: ${{ secrets.BALANCHER_STORE_PASSWORD }}
       BALANCHER_KEY_ALIAS: ${{ secrets.BALANCHER_KEY_ALIAS }}
       BALANCHER_KEY_PASSWORD: ${{ secrets.BALANCHER_KEY_PASSWORD }}
-      BALANCHER_KEYSTORE_FILE: ${{ runner.temp }}/balancher-release.jks
+      BALANCHER_KEYSTORE_FILE: ${{ github.workspace }}/balancher-release.jks
 
     steps:
       - uses: actions/checkout@v4
