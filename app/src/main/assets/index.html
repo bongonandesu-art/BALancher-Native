@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
-<title>BALancher v1.5.0</title>
+<title>BALancher v1.5.1</title>
 <meta name="theme-color" content="#090a0d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="balancher-icon.svg?v=1" type="image/svg+xml">
@@ -361,6 +361,49 @@ if ('serviceWorker' in navigator) {
     cursor: pointer;
   }
 
+  /* ===== 鳩ボタン（立ち鳩 ⇄ お届け鳩） ===== */
+  .pigeon-btn {
+    appearance: none; border: none; background: transparent; padding: 0;
+    position: fixed;
+    bottom: 14px;
+    right: 14px;
+    width: 70px;
+    height: 44px;
+    z-index: 60;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: transform 120ms ease, filter 120ms ease;
+  }
+  .pigeon-btn:active {
+    transform: translateY(3px);
+    filter: brightness(1.12);
+  }
+  .pigeon-outer { position: relative; width: 70px; height: 44px; }
+  .pigeon-inner {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .pigeon-a .pigeon-inner {
+    clip-path: url(#pigeon-clip-a);
+    background: linear-gradient(180deg, #7cd2fe 15%, #0284c7 85%);
+  }
+  .pigeon-b .pigeon-inner {
+    clip-path: url(#pigeon-clip-b);
+    background: #0284c7;
+  }
+  .pigeon-content {
+    display: flex; align-items: center; justify-content: center;
+    color: #000000;
+    width: 55px; height: 55px;
+  }
+  .pigeon-a .pigeon-content { transform: translate(0px, 3px) rotate(0deg); }
+  .pigeon-b .pigeon-content { transform: translate(0px, 0px) rotate(0deg); }
+  .pigeon-content svg { width: 100%; height: 100%; display: block; }
+  .pigeon-border { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .pigeon-btn .pigeon-a { display: none; }
+  .pigeon-btn.delivering .pigeon-a { display: inline-flex; }
+  .pigeon-btn.delivering .pigeon-b { display: none; }
   .modal-overlay {
     position: fixed;
     inset: 0;
@@ -557,7 +600,7 @@ if ('serviceWorker' in navigator) {
 </svg>
 
   <div class="top-bar">
-    <div class="app-title">BALancher v1.5.0</div>
+    <div class="app-title">BALancher v1.5.1</div>
     <div class="top-actions">
       <button class="icon-btn" onclick="openMainMenu()">☰ メニュー</button>
     </div>
@@ -572,9 +615,40 @@ if ('serviceWorker' in navigator) {
     <button class="move-btn" onclick="moveActiveItem(0, -1)">▲</button>
     <button class="move-btn" onclick="moveActiveItem(0, 1)">▼</button>
     <button class="move-btn" onclick="moveActiveItem(1, 0)">▶</button>
-    <button class="move-done-btn" onclick="finishMoveMode()">完了</button>
   </div>
 
+
+  <!-- 鳩ボタン: 通常=立ち鳩 / タイル移動中(色反転)=お届け鳩 / タップ=移動完了 -->
+  <button class="pigeon-btn" id="pigeonBtn" onclick="onPigeonTap()" aria-label="移動完了">
+    <span class="pigeon-a pigeon-outer">
+      <span class="pigeon-inner">
+        <span class="pigeon-content">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="currentColor">
+            <path fill-rule="evenodd" d="M44 15 C40 15, 37.5 18, 36 22 C29 14, 21 10, 14 12 C15 17, 19 23, 23 30 L9 33 L15 37 L11 43 L27 38 C39 39, 47.5 32.5, 48.5 23 L52 21.5 L48.5 19.5 C48 17, 46.5 15, 44 15 Z M44.5 18.5 m-1.4 0 a1.4 1.4 0 1 0 2.8 0 a1.4 1.4 0 1 0 -2.8 0"/>
+            <path fill-rule="evenodd" d="M49 23 H60 V32 H49 Z M50.5 24.5 L54.5 28 L58.5 24.5 H50.5 Z" opacity="0.85"/>
+          </svg>
+        </span>
+      </span>
+      <svg class="pigeon-border" viewBox="0 0 70 44" aria-hidden="true">
+        <defs><clipPath id="pigeon-clip-a" clipPathUnits="userSpaceOnUse"><path d="M 2.8 4.84 Q 35 0, 67.2 4.84 L 67.2 21.12 C 67.2 32.56, 51.1 39.6, 35 44 C 18.9 39.6, 2.8 32.56, 2.8 21.12 Z"/></clipPath></defs>
+        <path d="M 2.8 4.84 Q 35 0, 67.2 4.84 L 67.2 21.12 C 67.2 32.56, 51.1 39.6, 35 44 C 18.9 39.6, 2.8 32.56, 2.8 21.12 Z" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round" clip-path="url(#pigeon-clip-a)"/>
+      </svg>
+    </span>
+    <span class="pigeon-b pigeon-outer">
+      <span class="pigeon-inner">
+        <span class="pigeon-content">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="currentColor">
+            <path d="M16 51 H48" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity="0.35"/>
+            <path fill-rule="evenodd" d="M40 14 C35.5 14, 33 17.5, 33 22 C25 26, 20 33, 18 40 L11 47 L16 48 L22 43 C24 44, 27 45, 30 45 V51 H33 V45 H36 V51 H39 V44 C45 42, 48 35, 46 27 C45.5 24.5, 45 22, 45 21 L52 19 L45.5 17 C44.5 15, 42.5 14, 40 14 Z M40 17.5 m-1.4 0 a1.4 1.4 0 1 0 2.8 0 a1.4 1.4 0 1 0 -2.8 0 M34 25 Q39 27, 43 24 Q39 25.5, 34 25 Z M24 33 Q30 40, 39 34 Q31 37.5, 24 33 Z"/>
+          </svg>
+        </span>
+      </span>
+      <svg class="pigeon-border" viewBox="0 0 70 44" aria-hidden="true">
+        <defs><clipPath id="pigeon-clip-b" clipPathUnits="userSpaceOnUse"><path d="M 2.8 4.84 Q 35 0, 67.2 4.84 L 67.2 21.12 C 67.2 32.56, 51.1 39.6, 35 44 C 18.9 39.6, 2.8 32.56, 2.8 21.12 Z"/></clipPath></defs>
+        <path d="M 2.8 4.84 Q 35 0, 67.2 4.84 L 67.2 21.12 C 67.2 32.56, 51.1 39.6, 35 44 C 18.9 39.6, 2.8 32.56, 2.8 21.12 Z" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round" clip-path="url(#pigeon-clip-b)"/>
+      </svg>
+    </span>
+  </button>
   <div class="modal-overlay" id="modalOverlay" onclick="closeModalOnBg(event)">
     <div class="modal-card" id="modalCard"></div>
   </div>
@@ -958,9 +1032,17 @@ function startMoveMode(catIdx, itemIdx) {
   closeModal();
   movingTarget = { catIdx, itemIdx };
   document.getElementById('moveBar').classList.add('active');
+  updatePigeon();
   renderBoard();
 }
 
+function onPigeonTap() {
+  if (movingTarget) finishMoveMode();
+}
+function updatePigeon() {
+  var pb = document.getElementById('pigeonBtn');
+  if (pb) pb.classList.toggle('delivering', !!movingTarget);
+}
 function finishMoveMode() {
   // 着地点（完了時）だけタイルへスクロール追従させる
   const t = document.querySelector('.url-tile.is-moving');
@@ -968,6 +1050,7 @@ function finishMoveMode() {
   const landedIdx = t ? t.dataset.itemIdx : null;
   movingTarget = null;
   document.getElementById('moveBar').classList.remove('active');
+  updatePigeon();
   saveState();
   renderBoard();
   if (landedCat !== null) {
