@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
-<title>BALancher v1.5.2</title>
+<title>BALancher v1.5.3</title>
 <meta name="theme-color" content="#090a0d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="balancher-icon.svg?v=1" type="image/svg+xml">
@@ -320,8 +320,10 @@ if ('serviceWorker' in navigator) {
   .move-bar {
     position: fixed;
     bottom: 14px;
-    left: 50%;
-    transform: translateX(-50%);
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    width: fit-content;
     background-color: var(--modal-bg);
     border: 1px solid var(--accent);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
@@ -364,7 +366,7 @@ if ('serviceWorker' in navigator) {
   /* ===== 鳩ボタン（立ち鳩 ⇄ お届け鳩） ===== */
   .pigeon-btn {
     appearance: none; border: none; background: transparent; padding: 0;
-    width: 54px;
+    width: 56px;
     height: 36px;
     display: inline-flex; align-items: center; justify-content: center;
     cursor: pointer;
@@ -374,7 +376,7 @@ if ('serviceWorker' in navigator) {
     transform: translateY(2px);
     filter: brightness(1.12);
   }
-  .pigeon-outer { position: relative; width: 70px; height: 44px; transform: scale(0.75); }
+  .pigeon-outer { position: relative; width: 70px; height: 44px; zoom: 0.75; }
   .pigeon-inner {
     width: 100%; height: 100%;
     display: flex; align-items: center; justify-content: center;
@@ -596,7 +598,7 @@ if ('serviceWorker' in navigator) {
 </svg>
 
   <div class="top-bar">
-    <div class="app-title">BALancher v1.5.2</div>
+    <div class="app-title">BALancher v1.5.3</div>
     <div class="top-actions">
       <button class="icon-btn" onclick="openMainMenu()">☰ メニュー</button>
     </div>
