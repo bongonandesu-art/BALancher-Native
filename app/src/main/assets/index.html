@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
-<title>BALancher v1.5.1</title>
+<title>BALancher v1.5.2</title>
 <meta name="theme-color" content="#090a0d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="balancher-icon.svg?v=1" type="image/svg+xml">
@@ -327,7 +327,7 @@ if ('serviceWorker' in navigator) {
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
     border-radius: 18px;
     padding: 8px 12px;
-    display: none;
+    display: flex;
     align-items: center;
     gap: 8px;
     z-index: 50;
@@ -364,21 +364,17 @@ if ('serviceWorker' in navigator) {
   /* ===== 鳩ボタン（立ち鳩 ⇄ お届け鳩） ===== */
   .pigeon-btn {
     appearance: none; border: none; background: transparent; padding: 0;
-    position: fixed;
-    bottom: 14px;
-    right: 14px;
-    width: 70px;
-    height: 44px;
-    z-index: 60;
+    width: 54px;
+    height: 36px;
     display: inline-flex; align-items: center; justify-content: center;
     cursor: pointer;
     transition: transform 120ms ease, filter 120ms ease;
   }
   .pigeon-btn:active {
-    transform: translateY(3px);
+    transform: translateY(2px);
     filter: brightness(1.12);
   }
-  .pigeon-outer { position: relative; width: 70px; height: 44px; }
+  .pigeon-outer { position: relative; width: 70px; height: 44px; transform: scale(0.75); }
   .pigeon-inner {
     width: 100%; height: 100%;
     display: flex; align-items: center; justify-content: center;
@@ -600,7 +596,7 @@ if ('serviceWorker' in navigator) {
 </svg>
 
   <div class="top-bar">
-    <div class="app-title">BALancher v1.5.1</div>
+    <div class="app-title">BALancher v1.5.2</div>
     <div class="top-actions">
       <button class="icon-btn" onclick="openMainMenu()">☰ メニュー</button>
     </div>
@@ -613,11 +609,6 @@ if ('serviceWorker' in navigator) {
   <div class="move-bar" id="moveBar">
     <button class="move-btn" onclick="moveActiveItem(-1, 0)">◀</button>
     <button class="move-btn" onclick="moveActiveItem(0, -1)">▲</button>
-    <button class="move-btn" onclick="moveActiveItem(0, 1)">▼</button>
-    <button class="move-btn" onclick="moveActiveItem(1, 0)">▶</button>
-  </div>
-
-
   <!-- 鳩ボタン: 通常=立ち鳩 / タイル移動中(色反転)=お届け鳩 / タップ=移動完了 -->
   <button class="pigeon-btn" id="pigeonBtn" onclick="onPigeonTap()" aria-label="移動完了">
     <span class="pigeon-a pigeon-outer">
@@ -649,6 +640,10 @@ if ('serviceWorker' in navigator) {
       </svg>
     </span>
   </button>
+    <button class="move-btn" onclick="moveActiveItem(0, 1)">▼</button>
+    <button class="move-btn" onclick="moveActiveItem(1, 0)">▶</button>
+  </div>
+
   <div class="modal-overlay" id="modalOverlay" onclick="closeModalOnBg(event)">
     <div class="modal-card" id="modalCard"></div>
   </div>
