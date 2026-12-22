@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
-<title>BALancher v1.5.3</title>
+<title>BALancher v1.5.6</title>
 <meta name="theme-color" content="#090a0d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="balancher-icon.svg?v=1" type="image/svg+xml">
@@ -153,7 +153,7 @@ if ('serviceWorker' in navigator) {
     height: 100%;
     overflow-y: auto;
     overflow-x: hidden;
-    padding-bottom: 80px;
+    padding-bottom: 16px;
     scrollbar-width: none;
     -ms-overflow-style: none;
   }
@@ -317,21 +317,25 @@ if ('serviceWorker' in navigator) {
     color: var(--moving-bg);
   }
 <!--【パート 3 / 7】CSS最終部分＋HTMLボディ骨格 -->
+  /* ===== 移動バー（フッター） =====
+     画面下端に固定し、バー自体を横幅いっぱいにしてから
+     justify-content:center で中身を中央配置する。 */
   .move-bar {
     position: fixed;
-    bottom: 14px;
     left: 0;
     right: 0;
-    margin: 0 auto;
-    width: fit-content;
+    bottom: 0;
+    width: 100%;
+    min-height: 56px;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
     background-color: var(--modal-bg);
-    border: 1px solid var(--accent);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-    border-radius: 18px;
-    padding: 8px 12px;
+    border-top: 1px solid var(--accent);
     display: flex;
+    flex: none;
+    flex-direction: row;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 8px;
+    justify-content: center;
     z-index: 50;
   }
 
@@ -339,68 +343,71 @@ if ('serviceWorker' in navigator) {
     display: flex;
   }
 
-  .move-btn {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    border: none;
-    background-color: var(--bg-cat-tile);
-    color: var(--text-cat);
-    font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .move-done-btn {
-    padding: 0 14px;
-    height: 38px;
-    border-radius: 10px;
-    border: none;
-    background-color: var(--accent);
-    color: #fff;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  /* ===== 鳩ボタン（立ち鳩 ⇄ お届け鳩） ===== */
+  /* ===== 鳩ボタン（元SVGデザインを保持） ===== */
   .pigeon-btn {
-    appearance: none; border: none; background: transparent; padding: 0;
-    width: 56px;
-    height: 36px;
-    display: inline-flex; align-items: center; justify-content: center;
+    appearance: none;
+    border: none;
+    background: transparent;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 70px;
+    height: 44px;
     cursor: pointer;
     transition: transform 120ms ease, filter 120ms ease;
   }
   .pigeon-btn:active {
-    transform: translateY(2px);
+    transform: translateY(3px);
     filter: brightness(1.12);
   }
-  .pigeon-outer { position: relative; width: 70px; height: 44px; zoom: 0.75; }
-  .pigeon-inner {
-    width: 100%; height: 100%;
-    display: flex; align-items: center; justify-content: center;
+  .pigeon-btn > span {
+    position: relative;
+    display: block;
+    width: 70px;
+    height: 44px;
+  }
+  .pigeon-btn .pigeon-inner {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     overflow: hidden;
   }
-  .pigeon-a .pigeon-inner {
+  .pigeon-btn .pigeon-a .pigeon-inner {
     clip-path: url(#pigeon-clip-a);
     background: linear-gradient(180deg, #7cd2fe 15%, #0284c7 85%);
   }
-  .pigeon-b .pigeon-inner {
+  .pigeon-btn .pigeon-b .pigeon-inner {
     clip-path: url(#pigeon-clip-b);
     background: #0284c7;
   }
-  .pigeon-content {
-    display: flex; align-items: center; justify-content: center;
+  .pigeon-btn .pigeon-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     color: #000000;
-    width: 55px; height: 55px;
+    width: 55px;
+    height: 55px;
   }
-  .pigeon-a .pigeon-content { transform: translate(0px, 3px) rotate(0deg); }
-  .pigeon-b .pigeon-content { transform: translate(0px, 0px) rotate(0deg); }
-  .pigeon-content svg { width: 100%; height: 100%; display: block; }
-  .pigeon-border { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .pigeon-btn .pigeon-a .pigeon-content {
+    transform: translate(0, 3px);
+  }
+  .pigeon-btn .pigeon-content svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .pigeon-btn .pigeon-border {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
   .pigeon-btn .pigeon-a { display: none; }
-  .pigeon-btn.delivering .pigeon-a { display: inline-flex; }
+  .pigeon-btn.delivering .pigeon-a { display: block; }
   .pigeon-btn.delivering .pigeon-b { display: none; }
   .modal-overlay {
     position: fixed;
@@ -532,6 +539,33 @@ if ('serviceWorker' in navigator) {
     cursor: pointer;
     padding: 4px 8px;
   }
+
+  /* ===== 最終配置: 鳩そのものを画面中央へ固定 =====
+     Flexの幅計算に依存せず、実機ブラウザでも中央を保証する。 */
+  .move-bar {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    padding: 0 !important;
+    display: block !important;
+    box-sizing: border-box !important;
+  }
+  .pigeon-btn {
+    position: absolute !important;
+    left: 50% !important;
+    top: 50% !important;
+    width: 70px !important;
+    height: 44px !important;
+    margin: 0 !important;
+    transform: translate(-50%, -50%) !important;
+  }
+  .pigeon-btn:active {
+    transform: translate(-50%, calc(-50% + 3px)) !important;
+  }
 </style>
 </head>
 <body>
@@ -598,7 +632,7 @@ if ('serviceWorker' in navigator) {
 </svg>
 
   <div class="top-bar">
-    <div class="app-title">BALancher v1.5.3</div>
+    <div class="app-title">BALancher v1.5.6</div>
     <div class="top-actions">
       <button class="icon-btn" onclick="openMainMenu()">☰ メニュー</button>
     </div>
@@ -609,11 +643,9 @@ if ('serviceWorker' in navigator) {
   </div>
 
   <div class="move-bar" id="moveBar">
-    <button class="move-btn" onclick="moveActiveItem(-1, 0)">◀</button>
-    <button class="move-btn" onclick="moveActiveItem(0, -1)">▲</button>
-  <!-- 鳩ボタン: 通常=立ち鳩 / タイル移動中(色反転)=お届け鳩 / タップ=移動完了 -->
+  <!-- 鳩ボタン: 単体SVG。通常=立ち鳩 / タイル移動中(色反転)=お届け鳩 / タップ=移動完了 -->
   <button class="pigeon-btn" id="pigeonBtn" onclick="onPigeonTap()" aria-label="移動完了">
-    <span class="pigeon-a pigeon-outer">
+    <span class="pigeon-a">
       <span class="pigeon-inner">
         <span class="pigeon-content">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="currentColor">
@@ -627,7 +659,7 @@ if ('serviceWorker' in navigator) {
         <path d="M 2.8 4.84 Q 35 0, 67.2 4.84 L 67.2 21.12 C 67.2 32.56, 51.1 39.6, 35 44 C 18.9 39.6, 2.8 32.56, 2.8 21.12 Z" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round" clip-path="url(#pigeon-clip-a)"/>
       </svg>
     </span>
-    <span class="pigeon-b pigeon-outer">
+    <span class="pigeon-b">
       <span class="pigeon-inner">
         <span class="pigeon-content">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="currentColor">
@@ -642,8 +674,6 @@ if ('serviceWorker' in navigator) {
       </svg>
     </span>
   </button>
-    <button class="move-btn" onclick="moveActiveItem(0, 1)">▼</button>
-    <button class="move-btn" onclick="moveActiveItem(1, 0)">▶</button>
   </div>
 
   <div class="modal-overlay" id="modalOverlay" onclick="closeModalOnBg(event)">
