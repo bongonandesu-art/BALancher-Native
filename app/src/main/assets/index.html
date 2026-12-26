@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
-<title>BALancher v1.5.6</title>
+<title>BALancher v1.6.1</title>
 <meta name="theme-color" content="#090a0d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="balancher-icon.svg?v=1" type="image/svg+xml">
@@ -444,6 +444,74 @@ if ('serviceWorker' in navigator) {
     text-align: center;
   }
 
+  .context-menu-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: -2px -2px 12px -2px;
+  }
+
+  .context-menu-heading {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .modal-close-btn {
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 9px;
+    background: var(--bg-cat-tile);
+    color: var(--text-cat);
+    font-size: 21px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  /* 上部詳細エリア: お届け鳩と同じグラデーション＋黒文字 */
+  .context-detail {
+    margin: 0 0 14px 0;
+    padding: 10px 11px;
+    border: 1px solid #ffffff;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #7cd2fe 15%, #0284c7 85%);
+    color: #000000;
+  }
+
+  .context-detail-block + .context-detail-block {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-tile);
+  }
+
+  .context-detail-label {
+    margin-bottom: 3px;
+    color: rgba(0, 0, 0, 0.72);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .04em;
+  }
+
+  .context-detail-text {
+    color: #000000;
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .context-detail-empty {
+    color: rgba(0, 0, 0, 0.72);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
   .menu-list {
     display: flex;
     flex-direction: column;
@@ -632,7 +700,7 @@ if ('serviceWorker' in navigator) {
 </svg>
 
   <div class="top-bar">
-    <div class="app-title">BALancher v1.5.6</div>
+    <div class="app-title">BALancher v1.6.1</div>
     <div class="top-actions">
       <button class="icon-btn" onclick="openMainMenu()">☰ メニュー</button>
     </div>
@@ -1015,8 +1083,24 @@ function launchUrl(item) {
 
 function openUrlContextMenu(catIdx, itemIdx) {
   const item = appState.categories[catIdx].items[itemIdx];
+  const comment = (item.comment || '').trim();
   showModal(`
-    <div class="modal-title">${escapeHtml(item.title)}</div>
+    <div class="context-menu-header">
+      <div class="context-menu-heading">操作メニュー</div>
+      <button class="modal-close-btn" onclick="closeModal()" aria-label="閉じる">×</button>
+    </div>
+    <div class="context-detail">
+      <div class="context-detail-block">
+        <div class="context-detail-label">01　タイトル全文</div>
+        <div class="context-detail-text">${escapeHtml(item.title)}</div>
+      </div>
+      <div class="context-detail-block">
+        <div class="context-detail-label">02　解説コメント</div>
+        ${comment
+          ? `<div class="context-detail-text">${escapeHtml(comment)}</div>`
+          : `<div class="context-detail-empty">未登録。［編集］から追加できます。</div>`}
+      </div>
+    </div>
     <div class="menu-list">
       <button class="menu-item-btn" onclick="startMoveMode(${catIdx}, ${itemIdx})">✥ 移動（並べ替え）</button>
       <button class="menu-item-btn" onclick="openUrlForm(${catIdx}, ${itemIdx})">✎ 編集</button>
@@ -1027,7 +1111,6 @@ function openUrlContextMenu(catIdx, itemIdx) {
   `);
 }
 
-
 function duplicateUrl(catIdx, itemIdx) {
   const orig = appState.categories[catIdx].items[itemIdx];
 
@@ -1036,6 +1119,7 @@ function duplicateUrl(catIdx, itemIdx) {
     title: orig.title,
     url: orig.url || '',
     browserId: orig.browserId || '',
+    comment: orig.comment || '',
     localUri: orig.localUri || '',
     localName: orig.localName || ''
   };
@@ -1313,6 +1397,12 @@ function openUrlForm(catIdx, itemIdx) {
     </div>
 
     <div class="form-group">
+      <label class="form-label">解説コメント（任意）</label>
+      <textarea class="form-input" id="formComment" rows="3"
+        placeholder="このページについてのメモや要点">${escapeHtml(item.comment || '')}</textarea>
+    </div>
+
+    <div class="form-group">
       <label class="form-label">WebサイトURL / HTMLファイル</label>
 
       <input type="text" class="form-input" id="formUrl"
@@ -1400,6 +1490,7 @@ function submitUrlForm(origCatIdx, origItemIdx) {
   const title = document.getElementById('formTitle').value.trim();
   const url = document.getElementById('formUrl').value.trim();
   const browserId = document.getElementById('formBrowser').value;
+  const comment = document.getElementById('formComment').value.trim();
 
   const localUri = document.getElementById('formLocalUri').value;
   const localName = document.getElementById('formLocalName').value;
@@ -1418,6 +1509,7 @@ function submitUrlForm(origCatIdx, origItemIdx) {
     title,
     url: localUri ? '' : url,
     browserId,
+    comment,
     localUri: localUri || '',
     localName: localName || ''
   };
@@ -1471,6 +1563,11 @@ function openShareRegister(title, url) {
       <input type="text" class="form-input" id="shareUrl" value="${escapeHtml(url)}">
     </div>
     <div class="form-group">
+      <label class="form-label">解説コメント（任意）</label>
+      <textarea class="form-input" id="shareComment" rows="3"
+        placeholder="このページについてのメモや要点"></textarea>
+    </div>
+    <div class="form-group">
       <label class="form-label">開くブラウザ</label>
       <select class="form-select" id="shareBrowser">${browserOptions}</select>
     </div>
@@ -1493,6 +1590,7 @@ function submitShareRegister() {
     id: 'u_' + Date.now(),
     title,
     url,
+    comment: document.getElementById('shareComment').value.trim(),
     browserId: document.getElementById('shareBrowser').value
   });
   saveState();
