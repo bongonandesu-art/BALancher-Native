@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
-<title>BALancher v1.6.1</title>
+<title>BALancher v1.8.0</title>
 <meta name="theme-color" content="#090a0d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="balancher-icon.svg?v=1" type="image/svg+xml">
@@ -87,22 +87,25 @@ if ('serviceWorker' in navigator) {
   }
 
   .top-bar {
-    height: 40px;
-    background-color: var(--bg-header-bar);
-    border-bottom: 1px solid var(--border-tile);
+    min-height: 52px;
+    background: linear-gradient(180deg, #7cd2fe 15%, #0284c7 85%);
+    color: #000000;
+    border-bottom: 1px solid #ffffff;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 12px;
+    gap: 8px;
+    padding: 7px 10px;
     flex-shrink: 0;
     z-index: 30;
   }
-
+  .top-main-row, .top-tool-row { display: contents; }
   .app-title {
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 800;
     letter-spacing: 0.5px;
-    opacity: 0.9;
+    color: #000000;
+    white-space: nowrap;
   }
 
   .top-actions {
@@ -112,8 +115,8 @@ if ('serviceWorker' in navigator) {
   }
 
   .icon-btn {
-    background: var(--bg-cat-tile);
-    color: var(--text-cat);
+    background: #0f172a;
+    color: #ffffff;
     border: 1px solid var(--border-tile);
     border-radius: 8px;
     padding: 4px 10px;
@@ -121,6 +124,34 @@ if ('serviceWorker' in navigator) {
     font-weight: 600;
     cursor: pointer;
   }
+  .temp-open-btn {
+    flex: 0 0 auto;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid #0f172a;
+    border-radius: 9px;
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .search-open-btn {
+    flex: 0 0 auto;
+    width: 70px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    background: #0f172a;
+    color: #ffffff;
+    border-radius: 9px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .search-open-btn svg { width: 68px; height: 32px; display: block; }
+
   .board-viewport {
     flex: 1;
     overflow-x: auto;
@@ -409,6 +440,80 @@ if ('serviceWorker' in navigator) {
   .pigeon-btn .pigeon-a { display: none; }
   .pigeon-btn.delivering .pigeon-a { display: block; }
   .pigeon-btn.delivering .pigeon-b { display: none; }
+  .temp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .temp-card {
+    display: grid;
+    grid-template-columns: 32px 1fr 34px;
+    gap: 8px;
+    align-items: stretch;
+    padding: 8px;
+    border: 1px solid var(--col-border-3);
+    border-radius: 12px;
+    background: var(--bg-url-tile);
+  }
+  .temp-handle {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .temp-handle button, .temp-menu-btn {
+    flex: 1;
+    border: none;
+    border-radius: 7px;
+    background: var(--bg-cat-tile);
+    color: var(--text-cat);
+    cursor: pointer;
+    font-weight: 700;
+  }
+  .temp-card-main { min-width: 0; cursor: pointer; }
+  .temp-card-title {
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .temp-card-comment {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--badge-text);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .temp-empty {
+    padding: 22px 8px;
+    color: var(--badge-text);
+    text-align: center;
+    font-size: 13px;
+  }
+
+  .modal-card.search-card {
+    width: calc(100% - 20px);
+    max-width: 720px;
+    max-height: calc(100vh - 24px);
+    padding: 14px;
+  }
+  .search-form-row { display:flex; gap:8px; align-items:center; margin-bottom:12px; }
+  .search-form-row .form-input { flex:1; }
+  .search-results { display:flex; flex-direction:column; gap:8px; max-height:calc(100vh - 145px); overflow-y:auto; }
+  .search-result-card {
+    display:grid;
+    grid-template-columns: 1fr auto;
+    gap:8px;
+    padding:10px 12px;
+    border:1px solid var(--col-border-3);
+    border-radius:12px;
+    background:var(--bg-url-tile);
+    cursor:pointer;
+  }
+  .search-result-title { font-weight:700; line-height:1.4; overflow-wrap:anywhere; }
+  .search-result-comment { margin-top:4px; font-size:12px; line-height:1.4; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--badge-text); }
+  .search-result-badge { align-self:center; font-size:10px; color:var(--badge-text); white-space:nowrap; }
+  .search-empty { padding:24px 8px; text-align:center; color:var(--badge-text); font-size:13px; }
+
   .modal-overlay {
     position: fixed;
     inset: 0;
@@ -700,10 +805,16 @@ if ('serviceWorker' in navigator) {
 </svg>
 
   <div class="top-bar">
-    <div class="app-title">BALancher v1.6.1</div>
-    <div class="top-actions">
-      <button class="icon-btn" onclick="openMainMenu()">☰ メニュー</button>
-    </div>
+    <div class="app-title">BALancher v1.8.0</div>
+    <button class="icon-btn" onclick="openMainMenu()">☰ メニュー</button>
+    <button class="temp-open-btn" onclick="openTempArea()">臨時置き場 <span id="tempCount">0</span></button>
+    <button class="search-open-btn" onclick="openSearchModal()" aria-label="検索">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 74 34" aria-hidden="true">
+        <circle cx="20.5" cy="15.5" r="5" fill="none" stroke="#7dd3fc" stroke-width="2.1" />
+        <line x1="16.8" y1="19.2" x2="13.2" y2="22.8" stroke="#7dd3fc" stroke-width="2.3" stroke-linecap="round" />
+        <text x="31" y="21.5" fill="#ffffff" font-family="sans-serif" font-size="12" font-weight="bold">検索</text>
+      </svg>
+    </button>
   </div>
 
   <div class="board-viewport" id="viewport">
@@ -792,6 +903,10 @@ const INITIAL_DATA = {
 };
 
 let appState = loadState();
+if (!Array.isArray(appState.tempItems)) appState.tempItems = [];
+if (typeof appState.tempDeleteAlsoStandard !== 'boolean') appState.tempDeleteAlsoStandard = false;
+let searchQuery = '';
+let searchResultsCache = [];
 let movingTarget = null;
 let pressTimer = null;
 let isLongPressTriggered = false;
@@ -799,6 +914,10 @@ let touchStartPos = { x: 0, y: 0 };
 
 applyTheme(appState.theme);
 renderBoard();
+try {
+  const restoreSearch = sessionStorage.getItem('bal_search_restore');
+  if (restoreSearch) { sessionStorage.removeItem('bal_search_restore'); setTimeout(() => openSearchModal(restoreSearch), 450); }
+} catch(e) {}
 
 // ▼ Web Share Target 受付（共有から現在ページを登録）
 const shareParams = new URLSearchParams(location.search);
@@ -847,6 +966,60 @@ function resolveBrowser(item) {
 }
 
 
+function normalizeSearch(value) {
+  return String(value || '').normalize('NFKC').toLocaleLowerCase('ja-JP').replace(/\s+/g, '');
+}
+function matchesSearch(item) {
+  if (!searchQuery) return true;
+  const haystack = normalizeSearch((item.title || '') + ' ' + (item.comment || ''));
+  return haystack.includes(searchQuery);
+}
+function collectSearchResults(query) {
+  const q = normalizeSearch(query);
+  if (!q) return [];
+  const out = [];
+  appState.categories.forEach((cat, catIdx) => cat.items.forEach((item, itemIdx) => {
+    const haystack = normalizeSearch((item.title || '') + ' ' + (item.comment || ''));
+    if (haystack.includes(q)) out.push({ item, label: cat.name, catIdx, itemIdx });
+  }));
+  appState.tempItems.forEach((item, index) => {
+    const haystack = normalizeSearch((item.title || '') + ' ' + (item.comment || ''));
+    if (haystack.includes(q)) out.push({ item, label: '臨時', tempIndex: index });
+  });
+  return out;
+}
+function openSearchModal(initialQuery='') {
+  const q = initialQuery || '';
+  const results = collectSearchResults(q);
+  searchResultsCache = results;
+  const cards = results.map((r, i) => `
+    <div class="search-result-card" onclick="launchSearchResult(${i})">
+      <div><div class="search-result-title">${escapeHtml(r.item.title)}</div><div class="search-result-comment">${escapeHtml(r.item.comment || 'コメント未登録')}</div></div>
+      <div class="search-result-badge">${escapeHtml(r.label)}</div>
+    </div>`).join('');
+  showModal(`
+    <div class="context-menu-header"><div class="context-menu-heading">検索</div><button class="modal-close-btn" onclick="closeModal()" aria-label="閉じる">×</button></div>
+    <div class="search-form-row"><input class="form-input" id="searchModalInput" value="${escapeHtml(q)}" placeholder="タイトル・コメントを検索" onkeydown="if(event.key==='Enter') runSearchModal()"><button class="btn-primary" style="flex:0 0 auto" onclick="runSearchModal()">検索</button></div>
+    <div class="search-results">${cards || (q ? '<div class="search-empty">該当するタイルはありません。</div>' : '<div class="search-empty">検索文字列を入力してください。</div>')}</div>
+  `);
+  document.getElementById('modalCard').classList.add('search-card');
+}
+function runSearchModal() { openSearchModal(document.getElementById('searchModalInput').value); }
+function launchSearchResult(index) {
+  const result = searchResultsCache[index];
+  if (!result || !result.item) return;
+  const item = result.item;
+  const q = document.getElementById('searchModalInput')?.value || '';
+  try { sessionStorage.setItem('bal_search_restore', q); } catch(e) {}
+  closeModal();
+  launchUrl(item);
+}
+
+function updateTempCount() {
+  const el = document.getElementById('tempCount');
+  if (el) el.textContent = String(appState.tempItems.length);
+}
+
 function renderBoard() {
   const grid = document.getElementById('boardGrid');
   // 再描画前の各列スクロール位置を退避（列ごと独立スクロールの位置保持）
@@ -856,10 +1029,11 @@ function renderBoard() {
   });
   grid.innerHTML = '';
 
+  const visibleItems = appState.categories.map(cat =>
+    cat.items.map((item, itemIdx) => ({ item, itemIdx })).filter(x => matchesSearch(x.item))
+  );
   let maxRows = 0;
-  appState.categories.forEach(c => {
-    if (c.items.length > maxRows) maxRows = c.items.length;
-  });
+  visibleItems.forEach(items => { if (items.length > maxRows) maxRows = items.length; });
 
   appState.categories.forEach((cat, catIdx) => {
     const col = document.createElement('div');
@@ -876,7 +1050,9 @@ function renderBoard() {
     col.appendChild(catTile);
 
     for (let rowIdx = 0; rowIdx < maxRows; rowIdx++) {
-      const item = cat.items[rowIdx];
+      const visible = visibleItems[catIdx][rowIdx];
+      const item = visible ? visible.item : null;
+      const originalItemIdx = visible ? visible.itemIdx : -1;
       if (item) {
         const tile = document.createElement('div');
         tile.className = 'url-tile';
@@ -922,11 +1098,11 @@ function renderBoard() {
         `;
 
         if (movingTarget) {
-          setupDragMoveHandlers(tile, catIdx, rowIdx);
+          setupDragMoveHandlers(tile, catIdx, originalItemIdx);
         } else {
           attachPressHandlers(tile,
             () => launchUrl(item),
-            () => openUrlContextMenu(catIdx, rowIdx)
+            () => openUrlContextMenu(catIdx, originalItemIdx)
           );
         }
         col.appendChild(tile);
@@ -942,6 +1118,8 @@ function renderBoard() {
 
     grid.appendChild(col);
   });
+
+  updateTempCount();
 
   // スクロール位置を復元
   grid.querySelectorAll('.category-column').forEach(col => {
@@ -1104,11 +1282,133 @@ function openUrlContextMenu(catIdx, itemIdx) {
     <div class="menu-list">
       <button class="menu-item-btn" onclick="startMoveMode(${catIdx}, ${itemIdx})">✥ 移動（並べ替え）</button>
       <button class="menu-item-btn" onclick="openUrlForm(${catIdx}, ${itemIdx})">✎ 編集</button>
-      <button class="menu-item-btn" onclick="duplicateUrl(${catIdx}, ${itemIdx})">❐ 複製（すぐ下の行へ）</button>
       <button class="menu-item-btn danger" onclick="deleteUrl(${catIdx}, ${itemIdx})">✕ 削除</button>
       <button class="btn-secondary" style="margin-top:6px" onclick="closeModal()">キャンセル</button>
     </div>
   `);
+}
+
+function addToTemp(catIdx, itemIdx) {
+  const source = appState.categories[catIdx].items[itemIdx];
+  if (!source) return;
+  const copy = {
+    id: 'temp_' + Date.now(),
+    sourceId: source.id || '',
+    title: source.title || '',
+    url: source.url || '',
+    browserId: source.browserId || '',
+    comment: source.comment || ''
+  };
+  appState.tempItems.push(copy);
+  saveState();
+  closeModal();
+  updateTempCount();
+}
+
+function openTempArea() {
+  const cards = appState.tempItems.map((item, idx) => `
+    <div class="temp-card">
+      <div class="temp-handle" aria-label="並べ替え">
+        <button onclick="moveTempItem(${idx}, -1)" aria-label="上へ">▲</button>
+        <button onclick="moveTempItem(${idx}, 1)" aria-label="下へ">▼</button>
+      </div>
+      <div class="temp-card-main" onclick="launchUrl(appState.tempItems[${idx}])">
+        <div class="temp-card-title">${escapeHtml(item.title)}</div>
+        <div class="temp-card-comment">${escapeHtml(item.comment || 'コメント未登録')}</div>
+      </div>
+      <button class="temp-menu-btn" onclick="openTempContextMenu(${idx})" aria-label="臨時タイルメニュー">⋮</button>
+    </div>
+  `).join('');
+  showModal(`
+    <div class="context-menu-header">
+      <div class="context-menu-heading">臨時タイル置き場</div>
+      <button class="modal-close-btn" onclick="closeModal()" aria-label="閉じる">×</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">削除設定</label>
+      <label style="font-size:12px; display:flex; align-items:center; gap:7px;">
+        <input type="checkbox" ${appState.tempDeleteAlsoStandard ? 'checked' : ''} onchange="toggleTempDeletePolicy(this.checked)">
+        臨時タイル削除時、元の標準タイルも削除する
+      </label>
+    </div>
+    <div class="temp-list">
+      ${cards || '<div class="temp-empty">臨時タイルはありません。標準タイルのメニューから登録できます。</div>'}
+    </div>
+  `);
+}
+
+function toggleTempDeletePolicy(checked) {
+  appState.tempDeleteAlsoStandard = !!checked;
+  saveState();
+}
+
+function moveTempItem(index, delta) {
+  const target = index + delta;
+  if (target < 0 || target >= appState.tempItems.length) return;
+  const items = appState.tempItems;
+  [items[index], items[target]] = [items[target], items[index]];
+  saveState();
+  openTempArea();
+}
+
+function openTempContextMenu(index) {
+  const item = appState.tempItems[index];
+  if (!item) return;
+  showModal(`
+    <div class="context-menu-header">
+      <div class="context-menu-heading">操作メニュー</div>
+      <button class="modal-close-btn" onclick="closeModal()" aria-label="閉じる">×</button>
+    </div>
+    <div class="context-detail">
+      <div class="context-detail-block"><div class="context-detail-label">01　タイトル全文</div><div class="context-detail-text">${escapeHtml(item.title)}</div></div>
+      <div class="context-detail-block"><div class="context-detail-label">02　解説コメント</div><div class="context-detail-text">${escapeHtml(item.comment || '未登録')}</div></div>
+    </div>
+    <div class="menu-list">
+      <button class="menu-item-btn" onclick="promoteTempItem(${index})">↑ 標準タイルへ昇格</button>
+      <button class="menu-item-btn danger" onclick="deleteTempItem(${index})">✕ 臨時タイルから削除</button>
+      <button class="btn-secondary" style="margin-top:6px" onclick="openTempArea()">戻る</button>
+    </div>
+  `);
+}
+
+function deleteTempItem(index) {
+  const item = appState.tempItems[index];
+  if (!item) return;
+  appState.tempItems.splice(index, 1);
+  if (appState.tempDeleteAlsoStandard && item.sourceId) {
+    appState.categories.forEach(cat => {
+      cat.items = cat.items.filter(x => x.id !== item.sourceId);
+    });
+  }
+  saveState();
+  openTempArea();
+  renderBoard();
+}
+
+function promoteTempItem(index) {
+  const item = appState.tempItems[index];
+  if (!item) return;
+  const options = appState.categories.map((c, i) => `<option value="${i}">${escapeHtml(c.name)}</option>`).join('');
+  showModal(`
+    <div class="context-menu-header"><div class="context-menu-heading">標準タイルへ昇格</div><button class="modal-close-btn" onclick="openTempArea()" aria-label="戻る">×</button></div>
+    <div class="form-group"><label class="form-label">追加先の分類</label><select class="form-select" id="promoteCat">${options}</select></div>
+    <div class="form-group"><label class="form-label">タイトル</label><input class="form-input" id="promoteTitle" value="${escapeHtml(item.title)}"></div>
+    <div class="form-group"><label class="form-label">解説コメント</label><textarea class="form-input" id="promoteComment" rows="3">${escapeHtml(item.comment || '')}</textarea></div>
+    <div class="btn-row"><button class="btn-secondary" onclick="openTempArea()">戻る</button><button class="btn-primary" onclick="submitPromoteTemp(${index})">追加</button></div>
+  `);
+}
+
+function submitPromoteTemp(index) {
+  const item = appState.tempItems[index];
+  const catIdx = parseInt(document.getElementById('promoteCat').value, 10);
+  item.title = document.getElementById('promoteTitle').value.trim();
+  item.comment = document.getElementById('promoteComment').value.trim();
+  if (!item.title) return alert('タイトルを入力してください。');
+  appState.categories[catIdx].items.push({ id: 'u_' + Date.now(), title: item.title, url: item.url, browserId: item.browserId || '', comment: item.comment });
+  appState.tempItems.splice(index, 1);
+  saveState();
+  closeModal();
+  renderBoard();
 }
 
 function duplicateUrl(catIdx, itemIdx) {
@@ -1358,86 +1658,60 @@ function deleteCategory(catIdx) {
 }
 
 
-function openUrlForm(catIdx, itemIdx) {
+function categoryChecks(selectedCats, selectedTemp) {
+  return `<div class="category-checks">
+    ${appState.categories.map((c, idx) => `<label style="display:flex;align-items:center;gap:7px;font-size:12px;margin:5px 0;"><input type="checkbox" name="formCats" value="${idx}" ${selectedCats.includes(idx) ? 'checked' : ''}>${escapeHtml(c.name)}</label>`).join('')}
+    <label style="display:flex;align-items:center;gap:7px;font-size:12px;margin:5px 0;"><input type="checkbox" name="formCats" value="temp" ${selectedTemp ? 'checked' : ''}>臨時置き場</label>
+  </div>`;
+}
+function openUrlForm(catIdx, itemIdx, defaultTemp=false) {
   const isEdit = itemIdx >= 0;
-
-  const item = isEdit
-    ? appState.categories[catIdx].items[itemIdx]
-    : { title: '', url: '', browserId: '', localUri: '', localName: '' };
-
-  const catOptions = appState.categories.map((c, idx) =>
-    `<option value="${idx}" ${idx === catIdx ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
-  ).join('');
-
-  const browserOptions = [
-    `<option value="" ${item.browserId === '' ? 'selected' : ''}>デフォルト（Web=Brave / ローカル=Via）</option>`,
-    ...appState.browsers.map(b =>
-      `<option value="${b.id}" ${item.browserId === b.id ? 'selected' : ''}>${escapeHtml(b.name)} [${escapeHtml(b.badge)}]</option>`
-    )
-  ].join('');
-
+  const item = isEdit ? appState.categories[catIdx].items[itemIdx] : { title:'', url:'', browserId:'', comment:'', localUri:'', localName:'' };
+  const selectedCats = isEdit ? [catIdx] : [];
+  const selectedTemp = isEdit ? defaultTemp : true;
+  const browserOptions = [`<option value="" ${item.browserId === '' ? 'selected' : ''}>デフォルト</option>`, ...appState.browsers.map(b => `<option value="${b.id}" ${item.browserId === b.id ? 'selected' : ''}>${escapeHtml(b.name)} [${escapeHtml(b.badge)}]</option>`)].join('');
   const isLocal = !!item.localUri;
-  const initialValue = isLocal
-    ? (item.localName || 'HTMLファイル選択済み')
-    : (item.url || '');
-
+  const initialValue = isLocal ? (item.localName || 'HTMLファイル選択済み') : (item.url || '');
   showModal(`
-    <div class="modal-title">${isEdit ? 'URLの編集' : '新規URL登録'}</div>
-
-    <div class="form-group">
-      <label class="form-label">分類</label>
-      <select class="form-select" id="formCat">${catOptions}</select>
+    <div class="modal-title">${isEdit ? 'URLの編集・分類変更' : '新規URL登録'}</div>
+    <div class="form-group"><label class="form-label">分類（複数選択可）</label>${categoryChecks(selectedCats, selectedTemp)}</div>
+    <div class="form-group"><label class="form-label">タイトル</label><input type="text" class="form-input" id="formTitle" value="${escapeHtml(item.title)}"></div>
+    <div class="form-group"><label class="form-label">解説コメント（任意）</label><textarea class="form-input" id="formComment" rows="3" placeholder="このページについてのメモや要点">${escapeHtml(item.comment || '')}</textarea></div>
+    <div class="form-group"><label class="form-label">WebサイトURL / HTMLファイル</label>
+      <input type="text" class="form-input" id="formUrl" value="${escapeHtml(initialValue)}" placeholder="https://..." oninput="clearSelectedHtmlFile()">
+      <input type="hidden" id="formLocalUri" value="${escapeHtml(item.localUri || '')}"><input type="hidden" id="formLocalName" value="${escapeHtml(item.localName || '')}">
+      <button type="button" class="btn-secondary" style="width:100%;margin-top:8px;" onclick="requestHtmlFile()">📁 HTMLファイルを選択</button>
+      <div id="htmlFileStatus" style="font-size:12px;margin-top:6px;opacity:.75;">${isLocal ? '選択済み: '+escapeHtml(item.localName || '') : 'URLを入力するか、HTMLファイルを選択してください。'}</div>
     </div>
-
-    <div class="form-group">
-      <label class="form-label">タイトル（2行まで表示）</label>
-      <input type="text" class="form-input" id="formTitle"
-        value="${escapeHtml(item.title)}"
-        placeholder="例: Yahoo!ニュース">
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">解説コメント（任意）</label>
-      <textarea class="form-input" id="formComment" rows="3"
-        placeholder="このページについてのメモや要点">${escapeHtml(item.comment || '')}</textarea>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">WebサイトURL / HTMLファイル</label>
-
-      <input type="text" class="form-input" id="formUrl"
-        value="${escapeHtml(initialValue)}"
-        placeholder="https://..."
-        oninput="clearSelectedHtmlFile()">
-
-      <input type="hidden" id="formLocalUri"
-        value="${escapeHtml(item.localUri || '')}">
-
-      <input type="hidden" id="formLocalName"
-        value="${escapeHtml(item.localName || '')}">
-
-      <button type="button" class="btn-secondary"
-        style="width:100%; margin-top:8px;"
-        onclick="requestHtmlFile()">
-        📁 HTMLファイルを選択
-      </button>
-
-      <div id="htmlFileStatus"
-        style="font-size:12px; margin-top:6px; opacity:.75;">
-        ${isLocal ? '選択済み: ' + escapeHtml(item.localName || '') : 'URLを入力するか、HTMLファイルを選択してください。'}
-      </div>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">開くブラウザ</label>
-      <select class="form-select" id="formBrowser">${browserOptions}</select>
-    </div>
-
-    <div class="btn-row">
-      <button class="btn-secondary" onclick="closeModal()">キャンセル</button>
-      <button class="btn-primary" onclick="submitUrlForm(${catIdx}, ${itemIdx})">保存</button>
-    </div>
+    <div class="form-group"><label class="form-label">開くブラウザ</label><select class="form-select" id="formBrowser">${browserOptions}</select></div>
+    <div class="btn-row"><button class="btn-secondary" onclick="closeModal()">キャンセル</button><button class="btn-primary" onclick="submitUrlForm(${catIdx}, ${itemIdx})">保存</button></div>
   `);
+}
+
+function submitUrlForm(origCatIdx, origItemIdx) {
+  const selected = [...document.querySelectorAll('input[name="formCats"]:checked')].map(x => x.value);
+  if (!selected.length) return alert('分類を1つ以上選択してください。');
+  const title = document.getElementById('formTitle').value.trim();
+  const url = document.getElementById('formUrl').value.trim();
+  const browserId = document.getElementById('formBrowser').value;
+  const comment = document.getElementById('formComment').value.trim();
+  const localUri = document.getElementById('formLocalUri').value;
+  const localName = document.getElementById('formLocalName').value;
+  if (!title) return alert('タイトルを入力してください。');
+  if (!localUri && !/^https?:\/\//i.test(url)) return alert('WebサイトURLを入力するか、HTMLファイルを選択してください。');
+  const data = { title, url: localUri ? '' : url, browserId, comment, localUri: localUri || '', localName: localName || '' };
+  const cats = selected.filter(x => x !== 'temp').map(Number);
+  if (origCatIdx >= 0 && origItemIdx >= 0) {
+    const existing = appState.categories[origCatIdx].items[origItemIdx];
+    Object.assign(existing, data);
+    appState.categories.forEach((cat, ci) => { if (ci !== origCatIdx) cat.items = cat.items.filter(x => x.id !== existing.id); });
+    if (!cats.includes(origCatIdx)) appState.categories[origCatIdx].items = appState.categories[origCatIdx].items.filter(x => x !== existing);
+    cats.filter(ci => ci !== origCatIdx).forEach(ci => appState.categories[ci].items.push({ ...data, id:'u_'+Date.now()+'_'+ci }));
+  } else {
+    cats.forEach(ci => appState.categories[ci].items.push({ ...data, id:'u_'+Date.now()+'_'+ci }));
+  }
+  if (selected.includes('temp')) appState.tempItems.push({ id:'temp_'+Date.now(), title, url:data.url, browserId, comment, localUri:data.localUri, localName:data.localName });
+  saveState(); closeModal(); renderBoard();
 }
 
 // HTMLファイル選択をAndroidに依頼
@@ -1538,64 +1812,29 @@ function submitUrlForm(origCatIdx, origItemIdx) {
 
 
 function openShareRegister(title, url) {
-  const catOptions = appState.categories.map((c, idx) =>
-    `<option value="${idx}">${escapeHtml(c.name)}</option>`
-  ).join('');
-  const browserOptions = [
-    `<option value="">デフォルト</option>`,
-    ...appState.browsers.map(b =>
-      `<option value="${b.id}">${escapeHtml(b.name)} [${escapeHtml(b.badge)}]</option>`
-    )
-  ].join('');
-
+  const browserOptions = [`<option value="">デフォルト</option>`, ...appState.browsers.map(b => `<option value="${b.id}">${escapeHtml(b.name)} [${escapeHtml(b.badge)}]</option>`)].join('');
   showModal(`
     <div class="modal-title">共有から登録</div>
-    <div class="form-group">
-      <label class="form-label">分類</label>
-      <select class="form-select" id="shareCat">${catOptions}</select>
-    </div>
-    <div class="form-group">
-      <label class="form-label">タイトル</label>
-      <input type="text" class="form-input" id="shareTitle" value="${escapeHtml(title)}">
-    </div>
-    <div class="form-group">
-      <label class="form-label">URL</label>
-      <input type="text" class="form-input" id="shareUrl" value="${escapeHtml(url)}">
-    </div>
-    <div class="form-group">
-      <label class="form-label">解説コメント（任意）</label>
-      <textarea class="form-input" id="shareComment" rows="3"
-        placeholder="このページについてのメモや要点"></textarea>
-    </div>
-    <div class="form-group">
-      <label class="form-label">開くブラウザ</label>
-      <select class="form-select" id="shareBrowser">${browserOptions}</select>
-    </div>
-    <div class="btn-row">
-      <button class="btn-secondary" onclick="closeModal()">破棄</button>
-      <button class="btn-primary" onclick="submitShareRegister()">保存</button>
-    </div>
+    <div class="form-group"><label class="form-label">分類（複数選択可）</label>${categoryChecks([], true)}</div>
+    <div class="form-group"><label class="form-label">タイトル</label><input type="text" class="form-input" id="shareTitle" value="${escapeHtml(title)}"></div>
+    <div class="form-group"><label class="form-label">解説コメント（任意）</label><textarea class="form-input" id="shareComment" rows="3" placeholder="このページについてのメモや要点"></textarea></div>
+    <div class="form-group"><label class="form-label">URL</label><input type="text" class="form-input" id="shareUrl" value="${escapeHtml(url)}"></div>
+    <div class="form-group"><label class="form-label">開くブラウザ</label><select class="form-select" id="shareBrowser">${browserOptions}</select></div>
+    <div class="btn-row"><button class="btn-secondary" onclick="closeModal()">破棄</button><button class="btn-primary" onclick="submitShareRegister()">保存</button></div>
   `);
 }
-
 function submitShareRegister() {
-  const catIdx = parseInt(document.getElementById('shareCat').value, 10);
+  const selected = [...document.querySelectorAll('input[name="formCats"]:checked')].map(x => x.value);
   const title = document.getElementById('shareTitle').value.trim();
   const url = document.getElementById('shareUrl').value.trim();
-  if (!title || !url) {
-    alert('タイトルとURLを入力してください。');
-    return;
-  }
-  appState.categories[catIdx].items.push({
-    id: 'u_' + Date.now(),
-    title,
-    url,
-    comment: document.getElementById('shareComment').value.trim(),
-    browserId: document.getElementById('shareBrowser').value
-  });
-  saveState();
-  closeModal();
-  renderBoard();
+  const comment = document.getElementById('shareComment').value.trim();
+  const browserId = document.getElementById('shareBrowser').value;
+  if (!selected.length) return alert('分類を1つ以上選択してください。');
+  if (!title || !url) return alert('タイトルとURLを入力してください。');
+  const cats = selected.filter(x => x !== 'temp').map(Number);
+  cats.forEach(ci => appState.categories[ci].items.push({ id:'u_'+Date.now()+'_'+ci, title, url, comment, browserId }));
+  if (selected.includes('temp')) appState.tempItems.push({ id:'temp_'+Date.now(), title, url, comment, browserId });
+  saveState(); closeModal(); renderBoard();
 }
 
 function openMainMenu() {
@@ -1608,6 +1847,7 @@ function openMainMenu() {
       </button>
       <button class="menu-item-btn" onclick="openBrowserManager()">🌐 ブラウザ管理（追加・削除・標準設定）</button>
       <button class="menu-item-btn" onclick="openBookmarkImporter()">📥 ブラウザのブックマークHTML取込</button>
+      <button class="menu-item-btn" onclick="openTempArea()">▣ 臨時タイル置き場</button>
       <button class="menu-item-btn" onclick="openBackupManager()">💾 バックアップ（JSON保存・復元）</button>
       <button class="btn-secondary" style="margin-top:6px" onclick="closeModal()">閉じる</button>
     </div>
@@ -1864,7 +2104,9 @@ function importJsonBackup() {
 }
 
 function showModal(html) {
-  document.getElementById('modalCard').innerHTML = html;
+  const card = document.getElementById('modalCard');
+  card.innerHTML = html;
+  card.classList.remove('search-card');
   document.getElementById('modalOverlay').classList.add('active');
 }
 
