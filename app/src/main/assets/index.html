@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
-<title>BALancher v1.8.0</title>
+<title>BALancher v1.8.1</title>
 <meta name="theme-color" content="#090a0d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="balancher-icon.svg?v=1" type="image/svg+xml">
@@ -92,14 +92,26 @@ if ('serviceWorker' in navigator) {
     color: #000000;
     border-bottom: 1px solid #ffffff;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    flex-direction: column;
+    gap: 6px;
     padding: 7px 10px;
     flex-shrink: 0;
     z-index: 30;
   }
-  .top-main-row, .top-tool-row { display: contents; }
+  .top-main-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 8px;
+  }
+  .top-tool-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    gap: 8px;
+  }
   .app-title {
     font-size: 13px;
     font-weight: 800;
@@ -107,6 +119,7 @@ if ('serviceWorker' in navigator) {
     color: #000000;
     white-space: nowrap;
   }
+
 
   .top-actions {
     display: flex;
@@ -122,8 +135,10 @@ if ('serviceWorker' in navigator) {
     padding: 4px 10px;
     font-size: 12px;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
   }
+
   .temp-open-btn {
     flex: 0 0 auto;
     height: 32px;
@@ -804,18 +819,23 @@ if ('serviceWorker' in navigator) {
   </symbol>
 </svg>
 
-  <div class="top-bar">
-    <div class="app-title">BALancher v1.8.0</div>
-    <button class="icon-btn" onclick="openMainMenu()">☰ メニュー</button>
-    <button class="temp-open-btn" onclick="openTempArea()">臨時置き場 <span id="tempCount">0</span></button>
-    <button class="search-open-btn" onclick="openSearchModal()" aria-label="検索">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 74 34" aria-hidden="true">
-        <circle cx="20.5" cy="15.5" r="5" fill="none" stroke="#7dd3fc" stroke-width="2.1" />
-        <line x1="16.8" y1="19.2" x2="13.2" y2="22.8" stroke="#7dd3fc" stroke-width="2.3" stroke-linecap="round" />
-        <text x="31" y="21.5" fill="#ffffff" font-family="sans-serif" font-size="12" font-weight="bold">検索</text>
-      </svg>
-    </button>
+    <div class="top-bar">
+    <div class="top-main-row">
+      <div class="app-title">BALancher v1.8.1</div>
+      <button class="icon-btn" onclick="openMainMenu()">☰ メニュー</button>
+    </div>
+    <div class="top-tool-row">
+      <button class="temp-open-btn" onclick="openTempArea()">臨時置き場 <span id="tempCount">0</span></button>
+      <button class="search-open-btn" onclick="openSearchModal()" aria-label="検索">
+        <svg xmlns="http://w3.org" viewBox="0 0 74 34" aria-hidden="true">
+          <circle cx="20.5" cy="15.5" r="5" fill="none" stroke="#7dd3fc" stroke-width="2.1" />
+          <line x1="16.8" y1="19.2" x2="13.2" y2="22.8" stroke="#7dd3fc" stroke-width="2.3" stroke-linecap="round" />
+          <text x="31" y="21.5" fill="#ffffff" font-family="sans-serif" font-size="12" font-weight="bold">検索</text>
+        </svg>
+      </button>
+    </div>
   </div>
+
 
   <div class="board-viewport" id="viewport">
     <div class="board-grid" id="boardGrid"></div>
