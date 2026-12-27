@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
-<title>BALancher v1.8.4</title>
+<title>BALancher v1.8.6</title>
 <meta name="theme-color" content="#090a0d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="balancher-icon.svg?v=1" type="image/svg+xml">
@@ -282,8 +282,10 @@ if ('serviceWorker' in navigator) {
     transition: transform 0.12s, background-color 0.15s, color 0.15s;
   }
 
-  .url-tile.is-tapped:not(.is-moving) {
-    transform: scaleX(0.92);
+  .url-tile.is-tapped:not(.is-moving),
+  .temp-card.is-tapped,
+  .search-result-card.is-tapped {
+    transform: scaleX(0.86);
   }
 
   .url-title {
@@ -469,6 +471,7 @@ if ('serviceWorker' in navigator) {
     border: 1px solid var(--col-border-3);
     border-radius: 12px;
     background: var(--bg-url-tile);
+    transition: transform 0.12s;
   }
   .temp-handle {
     display: flex;
@@ -523,6 +526,7 @@ if ('serviceWorker' in navigator) {
     border-radius:12px;
     background:var(--bg-url-tile);
     cursor:pointer;
+    transition: transform 0.12s;
   }
   .search-result-title { font-weight:700; line-height:1.4; overflow-wrap:anywhere; }
   .search-result-comment { margin-top:4px; font-size:12px; line-height:1.4; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--badge-text); }
@@ -821,7 +825,7 @@ if ('serviceWorker' in navigator) {
 
     <div class="top-bar">
     <div class="top-main-row">
-      <div class="app-title">BALancher v1.8.4</div>
+      <div class="app-title">BALancher v1.8.6</div>
       <button class="icon-btn" onclick="openMainMenu()">☰ メニュー</button>
     </div>
     <div class="top-tool-row">
@@ -1008,12 +1012,13 @@ function collectSearchResults(query) {
   });
   return out;
 }
+
 function openSearchModal(initialQuery='') {
   const q = initialQuery || '';
   const results = collectSearchResults(q);
   searchResultsCache = results;
   const cards = results.map((r, i) => `
-    <div class="search-result-card" onclick="launchSearchResult(${i})">
+    <div class="search-result-card" onclick="launchSearchResult(this, ${i})">
       <div><div class="search-result-title">${escapeHtml(r.item.title)}</div><div class="search-result-comment">${escapeHtml(r.item.comment || 'コメント未登録')}</div></div>
       <div class="search-result-badge">${escapeHtml(r.label)}</div>
     </div>`).join('');
@@ -1024,16 +1029,29 @@ function openSearchModal(initialQuery='') {
   `);
   document.getElementById('modalCard').classList.add('search-card');
 }
+
 function runSearchModal() { openSearchModal(document.getElementById('searchModalInput').value); }
-function launchSearchResult(index) {
+
+function launchSearchResult(el, index) {
   const result = searchResultsCache[index];
   if (!result || !result.item) return;
-  const item = result.item;
-  const q = document.getElementById('searchModalInput')?.value || '';
-  try { sessionStorage.setItem('bal_search_restore', q); } catch(e) {}
-  closeModal();
-  launchUrl(item);
+
+  if (el) {
+    el.classList.add('is-tapped');
+    setTimeout(() => {
+      el.classList.remove('is-tapped');
+    }, 110);
+  }
+
+  setTimeout(() => {
+    const item = result.item;
+    const q = document.getElementById('searchModalInput')?.value || '';
+    try { sessionStorage.setItem('bal_search_restore', q); } catch(e) {}
+    closeModal();
+    launchUrl(item);
+  }, 130);
 }
+
 
 function updateTempCount() {
   const el = document.getElementById('tempCount');
@@ -1312,7 +1330,6 @@ function openUrlContextMenu(catIdx, itemIdx) {
       </div>
     </div>
     <div class="menu-list">
-      <button class="menu-item-btn" onclick="startMoveMode(${catIdx}, ${itemIdx})">✥ 移動（並べ替え）</button>
       <button class="menu-item-btn" onclick="openUrlForm(${catIdx}, ${itemIdx})">✎ 編集</button>
       <button class="menu-item-btn danger" onclick="deleteUrl(${catIdx}, ${itemIdx})">✕ 削除</button>
       <button class="btn-secondary" style="margin-top:6px" onclick="closeModal()">キャンセル</button>
@@ -1326,6 +1343,7 @@ function addToTemp(catIdx, itemIdx) {
   const copy = {
     id: 'temp_' + Date.now(),
     sourceId: source.id || '',
+    linkedIds: source.id ? [source.id] : [],
     title: source.title || '',
     url: source.url || '',
     browserId: source.browserId || '',
@@ -1344,7 +1362,7 @@ function openTempArea() {
         <button onclick="moveTempItem(${idx}, -1)" aria-label="上へ">▲</button>
         <button onclick="moveTempItem(${idx}, 1)" aria-label="下へ">▼</button>
       </div>
-      <div class="temp-card-main" onclick="launchUrl(appState.tempItems[${idx}])">
+      <div class="temp-card-main" onclick="launchTempItemWithAnim(this, ${idx})">
         <div class="temp-card-title">${escapeHtml(item.title)}</div>
         <div class="temp-card-comment">${escapeHtml(item.comment || 'コメント未登録')}</div>
       </div>
@@ -1368,6 +1386,20 @@ function openTempArea() {
     </div>
   `);
 }
+
+function launchTempItemWithAnim(el, idx) {
+  const card = el.closest('.temp-card');
+  if (card) {
+    card.classList.add('is-tapped');
+    setTimeout(() => {
+      card.classList.remove('is-tapped');
+    }, 110);
+  }
+  setTimeout(() => {
+    launchUrl(appState.tempItems[idx]);
+  }, 130);
+}
+
 
 function toggleTempDeletePolicy(checked) {
   appState.tempDeleteAlsoStandard = !!checked;
@@ -1396,7 +1428,6 @@ function openTempContextMenu(index) {
       <div class="context-detail-block"><div class="context-detail-label">02　解説コメント</div><div class="context-detail-text">${escapeHtml(item.comment || '未登録')}</div></div>
     </div>
     <div class="menu-list">
-      <button class="menu-item-btn" onclick="openTempArea()">✥ 移動（並べ替え）</button>
       <button class="menu-item-btn" onclick="openTempEditForm(${index})">✎ 編集</button>
       <button class="menu-item-btn danger" onclick="deleteTempItem(${index})">✕ 削除</button>
       <button class="btn-secondary" style="margin-top:6px" onclick="openTempArea()">キャンセル</button>
@@ -1431,23 +1462,54 @@ function submitTempEdit(index) {
   if (!title || !/^https?:\/\//i.test(url)) return alert('タイトルとURLを入力してください。');
   item.title = title; item.url = url; item.comment = comment; item.browserId = browserId;
   const cats = selected.filter(x => x !== 'temp').map(Number);
-  cats.forEach(ci => appState.categories[ci].items.push({ id:'u_'+Date.now()+'_'+ci, title, url, comment, browserId }));
-  if (!selected.includes('temp')) appState.tempItems.splice(index, 1);
+  const linkedIds = [];
+  cats.forEach(ci => {
+    const id = 'u_' + Date.now() + '_' + ci + '_' + Math.random().toString(36).slice(2, 7);
+    appState.categories[ci].items.push({ id, title, url, comment, browserId });
+    linkedIds.push(id);
+  });
+  if (selected.includes('temp')) {
+    item.linkedIds = linkedIds;
+    item.sourceId = linkedIds[0] || item.sourceId || '';
+  } else {
+    const oldLinkedIds = getTempLinkedStandardIds(item);
+    if (appState.tempDeleteAlsoStandard && oldLinkedIds.length) {
+      appState.categories.forEach(cat => { cat.items = cat.items.filter(x => !oldLinkedIds.includes(x.id)); });
+    }
+    appState.tempItems.splice(index, 1);
+  }
   saveState(); closeModal(); renderBoard();
+}
+
+function getTempLinkedStandardIds(item) {
+  if (!item) return [];
+  const ids = Array.isArray(item.linkedIds) ? item.linkedIds.slice() : [];
+  if (item.sourceId) ids.push(item.sourceId);
+  if (!ids.length) {
+    appState.categories.forEach(cat => {
+      cat.items.forEach(standard => {
+        const sameUrl = (standard.url || '') === (item.url || '');
+        const sameTitle = (standard.title || '') === (item.title || '');
+        const sameComment = (standard.comment || '') === (item.comment || '');
+        if (sameUrl && sameTitle && sameComment && standard.id) ids.push(standard.id);
+      });
+    });
+  }
+  return [...new Set(ids.filter(Boolean))];
 }
 
 function deleteTempItem(index) {
   const item = appState.tempItems[index];
   if (!item) return;
+  const linkedIds = getTempLinkedStandardIds(item);
   appState.tempItems.splice(index, 1);
-  if (appState.tempDeleteAlsoStandard && item.sourceId) {
+  if (appState.tempDeleteAlsoStandard && linkedIds.length) {
     appState.categories.forEach(cat => {
-      cat.items = cat.items.filter(x => x.id !== item.sourceId);
+      cat.items = cat.items.filter(x => !linkedIds.includes(x.id));
     });
   }
   saveState();
   openTempArea();
-  renderBoard();
 }
 
 
@@ -1721,16 +1783,18 @@ function submitUrlForm(origCatIdx, origItemIdx) {
   if (!localUri && !/^https?:\/\//i.test(url)) return alert('WebサイトURLを入力するか、HTMLファイルを選択してください。');
   const data = { title, url: localUri ? '' : url, browserId, comment, localUri: localUri || '', localName: localName || '' };
   const cats = selected.filter(x => x !== 'temp').map(Number);
+  const createdStandardIds = [];
   if (origCatIdx >= 0 && origItemIdx >= 0) {
     const existing = appState.categories[origCatIdx].items[origItemIdx];
     Object.assign(existing, data);
     appState.categories.forEach((cat, ci) => { if (ci !== origCatIdx) cat.items = cat.items.filter(x => x.id !== existing.id); });
     if (!cats.includes(origCatIdx)) appState.categories[origCatIdx].items = appState.categories[origCatIdx].items.filter(x => x !== existing);
-    cats.filter(ci => ci !== origCatIdx).forEach(ci => appState.categories[ci].items.push({ ...data, id:'u_'+Date.now()+'_'+ci }));
+    cats.filter(ci => ci !== origCatIdx).forEach(ci => { const id='u_'+Date.now()+'_'+ci+'_'+Math.random().toString(36).slice(2,7); appState.categories[ci].items.push({ ...data, id }); createdStandardIds.push(id); });
+    if (cats.includes(origCatIdx)) createdStandardIds.unshift(existing.id);
   } else {
-    cats.forEach(ci => appState.categories[ci].items.push({ ...data, id:'u_'+Date.now()+'_'+ci }));
+    cats.forEach(ci => { const id='u_'+Date.now()+'_'+ci+'_'+Math.random().toString(36).slice(2,7); appState.categories[ci].items.push({ ...data, id }); createdStandardIds.push(id); });
   }
-  if (selected.includes('temp')) appState.tempItems.push({ id:'temp_'+Date.now(), title, url:data.url, browserId, comment, localUri:data.localUri, localName:data.localName });
+  if (selected.includes('temp')) appState.tempItems.push({ id:'temp_'+Date.now(), sourceId: createdStandardIds[0] || '', linkedIds: createdStandardIds, title, url:data.url, browserId, comment, localUri:data.localUri, localName:data.localName });
   saveState(); closeModal(); renderBoard();
 }
 
@@ -1796,8 +1860,9 @@ function submitShareRegister() {
   if (!selected.length) return alert('分類を1つ以上選択してください。');
   if (!title || !url) return alert('タイトルとURLを入力してください。');
   const cats = selected.filter(x => x !== 'temp').map(Number);
-  cats.forEach(ci => appState.categories[ci].items.push({ id:'u_'+Date.now()+'_'+ci, title, url, comment, browserId }));
-  if (selected.includes('temp')) appState.tempItems.push({ id:'temp_'+Date.now(), title, url, comment, browserId });
+  const createdStandardIds = [];
+  cats.forEach(ci => { const id='u_'+Date.now()+'_'+ci+'_'+Math.random().toString(36).slice(2,7); appState.categories[ci].items.push({ id, title, url, comment, browserId }); createdStandardIds.push(id); });
+  if (selected.includes('temp')) appState.tempItems.push({ id:'temp_'+Date.now(), sourceId: createdStandardIds[0] || '', linkedIds: createdStandardIds, title, url, comment, browserId });
   saveState(); closeModal(); renderBoard();
 }
 
