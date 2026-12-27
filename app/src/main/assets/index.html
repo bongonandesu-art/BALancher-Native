@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
-<title>BALancher v1.8.1</title>
+<title>BALancher v1.8.4</title>
 <meta name="theme-color" content="#090a0d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="balancher-icon.svg?v=1" type="image/svg+xml">
@@ -251,7 +251,7 @@ if ('serviceWorker' in navigator) {
   }
 
   .cat-tile:active {
-    transform: scale(0.96);
+    transform: scaleX(0.93);
   }
 
   .cat-tile-text {
@@ -282,8 +282,8 @@ if ('serviceWorker' in navigator) {
     transition: transform 0.12s, background-color 0.15s, color 0.15s;
   }
 
-  .url-tile:active {
-    transform: scale(0.96);
+  .url-tile.is-tapped:not(.is-moving) {
+    transform: scaleX(0.92);
   }
 
   .url-title {
@@ -821,7 +821,7 @@ if ('serviceWorker' in navigator) {
 
     <div class="top-bar">
     <div class="top-main-row">
-      <div class="app-title">BALancher v1.8.1</div>
+      <div class="app-title">BALancher v1.8.4</div>
       <button class="icon-btn" onclick="openMainMenu()">☰ メニュー</button>
     </div>
     <div class="top-tool-row">
@@ -1227,7 +1227,18 @@ function attachPressHandlers(el, onTap, onLongPress) {
     }
     if (!isLongPressTriggered && e.type !== 'touchcancel') {
       if (e.cancelable) e.preventDefault();
-      onTap();
+
+      // 1. タップ確定時に横へ縮めるクラスを付与
+      el.classList.add('is-tapped');
+
+      // 2. 110ミリ秒後にクラスを外して元の幅に戻し、少し遅らせてリンクを開く
+      setTimeout(() => {
+        el.classList.remove('is-tapped');
+      }, 110);
+
+      setTimeout(() => {
+        onTap();
+      }, 130);
     }
   };
 
@@ -1243,6 +1254,7 @@ function attachPressHandlers(el, onTap, onLongPress) {
     if (!isLongPressTriggered && !isPinching && !isScrolling && !moved) onLongPress();
   });
 }
+
 
 
 function launchUrl(item) {
@@ -1377,18 +1389,51 @@ function openTempContextMenu(index) {
   showModal(`
     <div class="context-menu-header">
       <div class="context-menu-heading">操作メニュー</div>
-      <button class="modal-close-btn" onclick="closeModal()" aria-label="閉じる">×</button>
+      <button class="modal-close-btn" onclick="openTempArea()" aria-label="閉じる">×</button>
     </div>
     <div class="context-detail">
       <div class="context-detail-block"><div class="context-detail-label">01　タイトル全文</div><div class="context-detail-text">${escapeHtml(item.title)}</div></div>
       <div class="context-detail-block"><div class="context-detail-label">02　解説コメント</div><div class="context-detail-text">${escapeHtml(item.comment || '未登録')}</div></div>
     </div>
     <div class="menu-list">
-      <button class="menu-item-btn" onclick="promoteTempItem(${index})">↑ 標準タイルへ昇格</button>
-      <button class="menu-item-btn danger" onclick="deleteTempItem(${index})">✕ 臨時タイルから削除</button>
-      <button class="btn-secondary" style="margin-top:6px" onclick="openTempArea()">戻る</button>
+      <button class="menu-item-btn" onclick="openTempArea()">✥ 移動（並べ替え）</button>
+      <button class="menu-item-btn" onclick="openTempEditForm(${index})">✎ 編集</button>
+      <button class="menu-item-btn danger" onclick="deleteTempItem(${index})">✕ 削除</button>
+      <button class="btn-secondary" style="margin-top:6px" onclick="openTempArea()">キャンセル</button>
     </div>
   `);
+}
+
+function openTempEditForm(index) {
+  const item = appState.tempItems[index];
+  if (!item) return;
+  const browserOptions = [`<option value="" ${item.browserId === '' ? 'selected' : ''}>デフォルト</option>`, ...appState.browsers.map(b => `<option value="${b.id}" ${item.browserId === b.id ? 'selected' : ''}>${escapeHtml(b.name)} [${escapeHtml(b.badge)}]</option>`)].join('');
+  showModal(`
+    <div class="modal-title">URLの編集・分類変更</div>
+    <div class="form-group"><label class="form-label">分類（複数選択可）</label>${categoryChecks([], true)}</div>
+    <div class="form-group"><label class="form-label">タイトル</label><input type="text" class="form-input" id="tempFormTitle" value="${escapeHtml(item.title)}"></div>
+    <div class="form-group"><label class="form-label">解説コメント（任意）</label><textarea class="form-input" id="tempFormComment" rows="3">${escapeHtml(item.comment || '')}</textarea></div>
+    <div class="form-group"><label class="form-label">URL</label><input type="text" class="form-input" id="tempFormUrl" value="${escapeHtml(item.url || '')}"></div>
+    <div class="form-group"><label class="form-label">開くブラウザ</label><select class="form-select" id="tempFormBrowser">${browserOptions}</select></div>
+    <div class="btn-row"><button class="btn-secondary" onclick="openTempArea()">キャンセル</button><button class="btn-primary" onclick="submitTempEdit(${index})">保存</button></div>
+  `);
+}
+
+function submitTempEdit(index) {
+  const item = appState.tempItems[index];
+  if (!item) return;
+  const selected = [...document.querySelectorAll('input[name="formCats"]:checked')].map(x => x.value);
+  const title = document.getElementById('tempFormTitle').value.trim();
+  const url = document.getElementById('tempFormUrl').value.trim();
+  const comment = document.getElementById('tempFormComment').value.trim();
+  const browserId = document.getElementById('tempFormBrowser').value;
+  if (!selected.length) return alert('分類を1つ以上選択してください。');
+  if (!title || !/^https?:\/\//i.test(url)) return alert('タイトルとURLを入力してください。');
+  item.title = title; item.url = url; item.comment = comment; item.browserId = browserId;
+  const cats = selected.filter(x => x !== 'temp').map(Number);
+  cats.forEach(ci => appState.categories[ci].items.push({ id:'u_'+Date.now()+'_'+ci, title, url, comment, browserId }));
+  if (!selected.includes('temp')) appState.tempItems.splice(index, 1);
+  saveState(); closeModal(); renderBoard();
 }
 
 function deleteTempItem(index) {
@@ -1405,51 +1450,6 @@ function deleteTempItem(index) {
   renderBoard();
 }
 
-function promoteTempItem(index) {
-  const item = appState.tempItems[index];
-  if (!item) return;
-  const options = appState.categories.map((c, i) => `<option value="${i}">${escapeHtml(c.name)}</option>`).join('');
-  showModal(`
-    <div class="context-menu-header"><div class="context-menu-heading">標準タイルへ昇格</div><button class="modal-close-btn" onclick="openTempArea()" aria-label="戻る">×</button></div>
-    <div class="form-group"><label class="form-label">追加先の分類</label><select class="form-select" id="promoteCat">${options}</select></div>
-    <div class="form-group"><label class="form-label">タイトル</label><input class="form-input" id="promoteTitle" value="${escapeHtml(item.title)}"></div>
-    <div class="form-group"><label class="form-label">解説コメント</label><textarea class="form-input" id="promoteComment" rows="3">${escapeHtml(item.comment || '')}</textarea></div>
-    <div class="btn-row"><button class="btn-secondary" onclick="openTempArea()">戻る</button><button class="btn-primary" onclick="submitPromoteTemp(${index})">追加</button></div>
-  `);
-}
-
-function submitPromoteTemp(index) {
-  const item = appState.tempItems[index];
-  const catIdx = parseInt(document.getElementById('promoteCat').value, 10);
-  item.title = document.getElementById('promoteTitle').value.trim();
-  item.comment = document.getElementById('promoteComment').value.trim();
-  if (!item.title) return alert('タイトルを入力してください。');
-  appState.categories[catIdx].items.push({ id: 'u_' + Date.now(), title: item.title, url: item.url, browserId: item.browserId || '', comment: item.comment });
-  appState.tempItems.splice(index, 1);
-  saveState();
-  closeModal();
-  renderBoard();
-}
-
-function duplicateUrl(catIdx, itemIdx) {
-  const orig = appState.categories[catIdx].items[itemIdx];
-
-  const copy = {
-    id: 'u_' + Date.now(),
-    title: orig.title,
-    url: orig.url || '',
-    browserId: orig.browserId || '',
-    comment: orig.comment || '',
-    localUri: orig.localUri || '',
-    localName: orig.localName || ''
-  };
-
-  appState.categories[catIdx].items.splice(itemIdx + 1, 0, copy);
-
-  saveState();
-  closeModal();
-  renderBoard();
-}
 
 
 function deleteUrl(catIdx, itemIdx) {
@@ -1775,62 +1775,6 @@ function onNativeHtmlPicked(uri, name) {
 
 
 
-function submitUrlForm(origCatIdx, origItemIdx) {
-  const targetCatIdx = parseInt(
-    document.getElementById('formCat').value,
-    10
-  );
-
-  const title = document.getElementById('formTitle').value.trim();
-  const url = document.getElementById('formUrl').value.trim();
-  const browserId = document.getElementById('formBrowser').value;
-  const comment = document.getElementById('formComment').value.trim();
-
-  const localUri = document.getElementById('formLocalUri').value;
-  const localName = document.getElementById('formLocalName').value;
-
-  if (!title) {
-    alert('タイトルを入力してください。');
-    return;
-  }
-
-  if (!localUri && !/^https?:\/\//i.test(url)) {
-    alert('WebサイトURLを入力するか、HTMLファイルを選択してください。');
-    return;
-  }
-
-  const newData = {
-    title,
-    url: localUri ? '' : url,
-    browserId,
-    comment,
-    localUri: localUri || '',
-    localName: localName || ''
-  };
-
-  if (origItemIdx >= 0) {
-    const existing = appState.categories[origCatIdx].items[origItemIdx];
-
-    Object.assign(existing, newData);
-
-    if (origCatIdx !== targetCatIdx) {
-      appState.categories[origCatIdx].items.splice(origItemIdx, 1);
-      appState.categories[targetCatIdx].items.push(existing);
-    }
-
-  } else {
-    appState.categories[targetCatIdx].items.push({
-      id: 'u_' + Date.now(),
-      ...newData
-    });
-  }
-
-  saveState();
-  closeModal();
-  renderBoard();
-}
-
-
 function openShareRegister(title, url) {
   const browserOptions = [`<option value="">デフォルト</option>`, ...appState.browsers.map(b => `<option value="${b.id}">${escapeHtml(b.name)} [${escapeHtml(b.badge)}]</option>`)].join('');
   showModal(`
@@ -1867,7 +1811,6 @@ function openMainMenu() {
       </button>
       <button class="menu-item-btn" onclick="openBrowserManager()">🌐 ブラウザ管理（追加・削除・標準設定）</button>
       <button class="menu-item-btn" onclick="openBookmarkImporter()">📥 ブラウザのブックマークHTML取込</button>
-      <button class="menu-item-btn" onclick="openTempArea()">▣ 臨時タイル置き場</button>
       <button class="menu-item-btn" onclick="openBackupManager()">💾 バックアップ（JSON保存・復元）</button>
       <button class="btn-secondary" style="margin-top:6px" onclick="closeModal()">閉じる</button>
     </div>
