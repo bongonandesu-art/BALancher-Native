@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
-<title>BALancher v1.8.6</title>
+<title>BALancher v1.8.8</title>
 <meta name="theme-color" content="#090a0d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="balancher-icon.svg?v=1" type="image/svg+xml">
@@ -825,7 +825,7 @@ if ('serviceWorker' in navigator) {
 
     <div class="top-bar">
     <div class="top-main-row">
-      <div class="app-title">BALancher v1.8.6</div>
+      <div class="app-title">BALancher v1.8.8</div>
       <button class="icon-btn" onclick="openMainMenu()">☰ メニュー</button>
     </div>
     <div class="top-tool-row">
@@ -1330,6 +1330,7 @@ function openUrlContextMenu(catIdx, itemIdx) {
       </div>
     </div>
     <div class="menu-list">
+      <button class="menu-item-btn" onclick="startMoveMode(${catIdx}, ${itemIdx})">✥ 移動（並べ替え）</button>
       <button class="menu-item-btn" onclick="openUrlForm(${catIdx}, ${itemIdx})">✎ 編集</button>
       <button class="menu-item-btn danger" onclick="deleteUrl(${catIdx}, ${itemIdx})">✕ 削除</button>
       <button class="btn-secondary" style="margin-top:6px" onclick="closeModal()">キャンセル</button>
@@ -1478,7 +1479,10 @@ function submitTempEdit(index) {
     }
     appState.tempItems.splice(index, 1);
   }
-  saveState(); closeModal(); renderBoard();
+  saveState();
+  updateTempCount();
+  closeModal();
+  renderBoard();
 }
 
 function getTempLinkedStandardIds(item) {
@@ -1509,6 +1513,7 @@ function deleteTempItem(index) {
     });
   }
   saveState();
+  updateTempCount();
   openTempArea();
 }
 
